@@ -276,7 +276,7 @@ export const IngressosListScreen: React.FC<IngressosListScreenProps> = ({
                 onTouchStart={startLongPressImage}
                 onTouchEnd={cancelLongPressImage}
                 onTouchCancel={cancelLongPressImage}
-                className="w-[88px] h-[88px] shrink-0 bg-[#f3f3f3] overflow-hidden relative select-none rounded-[8px]"
+                className="w-[88px] h-[88px] shrink-0 bg-[#f3e6d6] overflow-hidden relative select-none rounded-[8px]"
                 style={{
                   width: '88px',
                   height: '88px',
@@ -290,7 +290,13 @@ export const IngressosListScreen: React.FC<IngressosListScreenProps> = ({
                 }}
               >
                 <img
-                  src={event.coverImage || '/bts-card-oficial.jpeg'}
+                  src={
+                    !event.coverImage ||
+                    event.coverImage.includes('bts-card-oficial') ||
+                    event.coverImage.includes('bts-poster')
+                      ? '/djavan-poster.png'
+                      : event.coverImage
+                  }
                   alt={event.title}
                   width="88"
                   height="88"
@@ -305,14 +311,6 @@ export const IngressosListScreen: React.FC<IngressosListScreenProps> = ({
                     objectFit: 'contain',
                     display: 'block',
                     borderRadius: '8px',
-                  }}
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    if (target.src.includes('.jpeg')) {
-                      target.src = '/bts-card-oficial.png';
-                    } else if (target.src.includes('.png')) {
-                      target.src = '/bts-card-oficial.jpg';
-                    }
                   }}
                   loading="eager"
                   decoding="async"

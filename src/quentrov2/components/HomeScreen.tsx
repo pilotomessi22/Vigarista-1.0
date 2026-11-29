@@ -89,35 +89,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const isPastEvent = (e: ConcertEvent) => isOct28Event(e) || isOct30Event(e);
 
-  // In "Próximos", exactly show the October 30 event (BTS WORLD TOUR 'ARIRANG' on Friday 30 20:00hs, 1 ticket)
-  // Look for oct 30 in events, or fallback to an event customized as Oct 30 with 1 ticket
-  const oct30Event = events.find(isOct30Event) || events[0];
-  const oct30DisplayEvent: ConcertEvent = {
-    ...oct30Event,
-    id: oct30Event?.id || 'bts-arirang-30',
-    title: "BTS WORLD TOUR 'ARIRANG'",
-    venue: 'MorumBis',
-    dateFormatted: 'Sexta-feira 30 20:00hs',
-    shortDate: '30/10/2026',
-    dayOfWeek: 'Sexta-feira',
-    dayNumber: '30',
-    fullDate: 'Sexta-feira 30 20:00hs',
-    tickets: oct30Event?.tickets?.length > 0 ? [oct30Event.tickets[0]] : [
-      {
-        id: 'tkt-30-1',
-        eventId: 'bts-arirang-30',
-        category: 'Inteira',
-        categoryBanner: 'INTEIRA',
-        sector: 'Cadeira Inferior',
-        section: 'CADEIRA INFERIOR',
-        row: 'Não numerado',
-        seat: '-',
-        gate: 'Portão 1',
-        titularName: 'Kiara Feitosa',
-        taxaText: 'INTEIRA: Inteira - R$ 1.080',
-        qrData: 'QTR-BTS-2026-ARIRANG-30OCT-001',
-      },
-    ],
+  const resolveCoverImage = (coverImage?: string) => {
+    if (
+      !coverImage ||
+      coverImage.includes('bts-card-oficial') ||
+      coverImage.includes('bts-poster')
+    ) {
+      return '/djavan-poster.png';
+    }
+    return coverImage;
   };
 
   const pastEventsFromEvents = events
@@ -137,12 +117,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const displayedEvents =
     activeTab === 'proximos'
-      ? [oct30DisplayEvent]
+      ? events.filter((e) => !isPastEvent(e))
       : pastEventsFromEvents.length > 0
       ? pastEventsFromEvents
       : pastEvents;
 
-  // Group events by monthYear for 'anteriores' tab
+  // Group events by monthYear (e.g. "Outubro 2026")
   const groupedEvents = displayedEvents.reduce((acc, event) => {
     const key = event.monthYear || 'Outubro 2026';
     if (!acc[key]) acc[key] = [];
@@ -258,7 +238,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#111718] text-white w-full select-none font-sans relative">
+    <div className="flex flex-col min-h-screen bg-[#121719] text-white w-full select-none font-sans relative">
       {/* Hidden file input for cover photo upload */}
       <input
         ref={fileInputRef}
@@ -276,7 +256,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       )}
 
-      {/* Top Header - Exact replica of reference image 2 */}
+      {/* Top Header */}
       <header
         className="w-full px-4 pt-2 select-none"
         style={{
@@ -298,7 +278,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 onKeyDown={handleKeyDown}
                 onBlur={handleSaveEdit}
                 autoFocus
-                className="bg-[#182023] border border-[#00D2B4] rounded-[8px] px-2 py-0.5 text-[22px] font-normal text-white w-full focus:outline-none"
+                className="bg-[#182023] border border-[#00D2B4] rounded-[8px] px-2 py-0.5 text-[20px] font-normal text-white w-full focus:outline-none"
               />
               <button
                 onClick={handleSaveEdit}
@@ -327,7 +307,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               className="cursor-pointer inline-flex items-center py-0.5 select-none"
               title="Toque para editar ou segure para ajuste de escala"
             >
-              <h1 className="text-[22px] font-medium text-white tracking-tight leading-none">
+              <h1 className="text-[21px] font-normal text-white tracking-tight leading-none">
                 {homeTitle}
               </h1>
             </div>
@@ -338,33 +318,33 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <button
               id="btn-home-notifications"
               onClick={onClose || onOpenNotifications}
-              className="w-[38px] h-[38px] rounded-[10px] bg-[#172023] active:scale-95 text-[#91A2A6] hover:text-white flex items-center justify-center transition-all cursor-pointer"
+              className="w-[36px] h-[36px] rounded-[10px] bg-[#182023] active:scale-95 text-[#93A5A5] hover:text-white flex items-center justify-center transition-all cursor-pointer"
               aria-label="Notificações"
             >
-              <Bell className="w-[18px] h-[18px] stroke-[1.4]" />
+              <Bell className="w-[17px] h-[17px] stroke-[1.4]" />
             </button>
 
             {/* User Profile Button */}
             <button
               id="btn-home-account"
               onClick={onOpenAccount}
-              className="w-[38px] h-[38px] rounded-[10px] bg-[#172023] active:scale-95 text-[#91A2A6] hover:text-white flex items-center justify-center transition-all cursor-pointer"
+              className="w-[36px] h-[36px] rounded-[10px] bg-[#182023] active:scale-95 text-[#93A5A5] hover:text-white flex items-center justify-center transition-all cursor-pointer"
               aria-label="Conta do Usuário"
             >
-              <User className="w-[18px] h-[18px] stroke-[1.4]" />
+              <User className="w-[17px] h-[17px] stroke-[1.4]" />
             </button>
           </div>
         </div>
 
-        {/* Tab Switcher: "Próximos" & "Anterior" - Exact pill design matching reference image 2 */}
-        <div className="bg-[#172023] p-1 rounded-[14px] h-[48px] flex items-center w-full">
+        {/* Tab Switcher: "Próximos" & "Anterior" */}
+        <div className="bg-[#182023] p-1 rounded-[14px] h-[46px] flex items-center w-full">
           <button
             id="tab-home-proximos"
             onClick={() => setActiveTab('proximos')}
-            className={`w-1/2 h-full text-center text-[14px] rounded-[11px] flex items-center justify-center transition-all cursor-pointer ${
+            className={`w-1/2 h-full text-center text-[13.5px] rounded-[11px] flex items-center justify-center transition-all cursor-pointer ${
               activeTab === 'proximos'
                 ? 'bg-white text-black font-semibold shadow-xs'
-                : 'text-[#62737A] hover:text-zinc-200 font-normal'
+                : 'text-[#516168] hover:text-zinc-200 font-normal'
             }`}
           >
             Próximos
@@ -372,10 +352,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <button
             id="tab-home-anterior"
             onClick={() => setActiveTab('anteriores')}
-            className={`w-1/2 h-full text-center text-[14px] rounded-[11px] flex items-center justify-center transition-all cursor-pointer ${
+            className={`w-1/2 h-full text-center text-[13.5px] rounded-[11px] flex items-center justify-center transition-all cursor-pointer ${
               activeTab === 'anteriores'
                 ? 'bg-white text-black font-semibold shadow-xs'
-                : 'text-[#62737A] hover:text-zinc-200 font-normal'
+                : 'text-[#516168] hover:text-zinc-200 font-normal'
             }`}
           >
             Anterior
@@ -385,9 +365,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* Main Content Area */}
       <main
-        className="flex-1 px-4 pt-3.5 pb-6 w-full flex flex-col"
+        className="flex-1 px-4 pt-3.5 pb-4 w-full flex flex-col"
         style={{
-          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)',
+          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)',
         }}
       >
         {!hasEvents ? (
@@ -412,268 +392,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <span>{isRefreshing ? 'Atualizando...' : 'Atualizar'}</span>
             </button>
           </div>
-        ) : activeTab === 'proximos' ? (
-          /* ========================================================================= */
-          /* VERTICAL CARD - EXACT REPLICA OF REFERENCE IMAGE 2                         */
-          /* No "Outubro 2026" header above it, full-width artwork with AGORA badge    */
-          /* Separate dark bottom info container with rounded corners                  */
-          /* ========================================================================= */
-          <div className="pt-2 w-full flex flex-col">
-            {displayedEvents.map((event) => {
-              const ticketCount = 1; // Strict requirement: display "1 ingresso"
-              const dayDisplay = 'Sexta-feira 30 20:00hs';
-
-              const isEditingTicketCount =
-                editing?.type === 'ticketCount' && editing.eventId === event.id;
-              const isEditingDate =
-                editing?.type === 'date' && editing.eventId === event.id;
-              const isEditingTitle =
-                editing?.type === 'title' && editing.eventId === event.id;
-              const isEditingVenue =
-                editing?.type === 'venue' && editing.eventId === event.id;
-
-              return (
-                <div
-                  key={event.id}
-                  id={`event-card-${event.id}`}
-                  onClick={() => {
-                    if (!editing) {
-                      onSelectEvent(event);
-                    }
-                  }}
-                  className="w-full flex flex-col cursor-pointer select-none active:scale-[0.99] transition-transform duration-150"
-                >
-                  {/* Top Image Box with "AGORA" badge in bottom left */}
-                  <div
-                    onDoubleClick={(e) => {
-                      e.stopPropagation();
-                      handleTriggerImageUpload(event.id);
-                    }}
-                    onTouchStart={() => startLongPressImage(event.id)}
-                    onTouchEnd={cancelLongPressImage}
-                    onTouchCancel={cancelLongPressImage}
-                    className="w-full rounded-[16px] overflow-hidden bg-white relative flex items-start justify-center shadow-md"
-                    style={{
-                      borderRadius: '16px',
-                      aspectRatio: '768 / 708',
-                    }}
-                  >
-                    <img
-                      src={event.coverImage || '/bts-card-oficial.jpeg'}
-                      alt={event.title}
-                      className="w-full object-cover block select-none pointer-events-none"
-                      style={{
-                        width: '100%',
-                        height: 'auto',
-                        aspectRatio: '1 / 1',
-                        objectPosition: 'top center',
-                        transform: 'scale(1.002)',
-                        transformOrigin: 'top center',
-                      }}
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        if (target.src.includes('.jpeg')) {
-                          target.src = '/bts-card-oficial.png';
-                        } else if (target.src.includes('.png')) {
-                          target.src = '/bts-card-oficial.jpg';
-                        }
-                      }}
-                      loading="eager"
-                      decoding="async"
-                    />
-
-                    {/* Green AGORA Badge - Exact match to reference image 2 */}
-                    <div
-                      className="absolute bottom-3 left-3 bg-[#69F0AE] text-[#0B3828] text-[11px] font-black tracking-wider px-2 py-0.5 rounded-[4px] uppercase shadow-sm select-none z-10"
-                      style={{
-                        letterSpacing: '0.04em',
-                      }}
-                    >
-                      AGORA
-                    </div>
-                  </div>
-
-                  {/* Bottom Info Box - Dark background with rounded corners placed immediately below with small gap matching reference */}
-                  <div
-                    className="w-full bg-[#161E21] rounded-[16px] mt-1.5 px-4 py-3 flex flex-col justify-center space-y-1 shadow-sm"
-                    style={{
-                      borderRadius: '16px',
-                    }}
-                  >
-                    {/* Line 1: "1 ingresso" (greenish cyan) + "Sexta-feira 30 20:00hs" (gray) */}
-                    <div className="flex items-center gap-2 leading-none">
-                      {isEditingTicketCount ? (
-                        <div
-                          className="flex items-center gap-1 shrink-0"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <input
-                            type="text"
-                            value={editing.value}
-                            onChange={(e) =>
-                              setEditing({ ...editing, value: e.target.value })
-                            }
-                            onKeyDown={handleKeyDown}
-                            onBlur={handleSaveEdit}
-                            autoFocus
-                            className="bg-[#101517] border border-[#00D2B4] rounded px-1.5 py-0.5 text-[12px] font-normal text-[#00D2B4] w-12 focus:outline-none text-center"
-                          />
-                          <button
-                            onClick={handleSaveEdit}
-                            className="p-0.5 rounded bg-[#00D2B4] text-[#0A1A18] hover:opacity-90 cursor-pointer"
-                          >
-                            <Check className="w-3 h-3 stroke-[2.5]" />
-                          </button>
-                        </div>
-                      ) : (
-                        <span
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditing({
-                              type: 'ticketCount',
-                              eventId: event.id,
-                              value: `${ticketCount}`,
-                            });
-                          }}
-                          className="text-[#00D2B4] font-normal text-[12.5px] tracking-normal shrink-0 inline-block cursor-pointer"
-                        >
-                          1 ingresso
-                        </span>
-                      )}
-
-                      {/* Date display */}
-                      {isEditingDate ? (
-                        <div
-                          className="flex items-center gap-1 flex-1 min-w-0"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <input
-                            type="text"
-                            value={editing.value}
-                            onChange={(e) =>
-                              setEditing({ ...editing, value: e.target.value })
-                            }
-                            onKeyDown={handleKeyDown}
-                            onBlur={handleSaveEdit}
-                            autoFocus
-                            className="bg-[#101517] border border-zinc-500 rounded px-1.5 py-0.5 text-[12px] font-normal text-white w-32 focus:outline-none"
-                          />
-                          <button
-                            onClick={handleSaveEdit}
-                            className="p-0.5 rounded bg-zinc-600 text-white hover:opacity-90 cursor-pointer"
-                          >
-                            <Check className="w-3 h-3 stroke-[2.5]" />
-                          </button>
-                        </div>
-                      ) : (
-                        <span
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditing({
-                              type: 'date',
-                              eventId: event.id,
-                              value: dayDisplay,
-                            });
-                          }}
-                          className="text-[#7D8F96] font-normal text-[12.5px] truncate inline-block cursor-pointer"
-                        >
-                          {dayDisplay}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Line 2: Event Title - "BTS WORLD TOUR 'ARIRANG'" in clean white font */}
-                    <div className="w-full flex items-center min-w-0 pt-0.5">
-                      {isEditingTitle ? (
-                        <div
-                          className="flex items-center gap-1.5 w-full"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <input
-                            type="text"
-                            value={editing.value}
-                            onChange={(e) =>
-                              setEditing({ ...editing, value: e.target.value })
-                            }
-                            onKeyDown={handleKeyDown}
-                            onBlur={handleSaveEdit}
-                            autoFocus
-                            className="bg-[#101517] border border-[#00D2B4] rounded px-2 py-0.5 text-[14.5px] font-normal text-white w-full focus:outline-none"
-                          />
-                          <button
-                            onClick={handleSaveEdit}
-                            className="p-1 rounded bg-[#00D2B4] text-[#161C1C] hover:opacity-90 cursor-pointer"
-                          >
-                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                          </button>
-                        </div>
-                      ) : (
-                        <h3
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditing({
-                              type: 'title',
-                              eventId: event.id,
-                              value: event.title,
-                            });
-                          }}
-                          className="text-white font-medium text-[15px] leading-snug tracking-normal truncate inline-block cursor-pointer uppercase"
-                        >
-                          BTS WORLD TOUR &apos;ARIRANG&apos;
-                        </h3>
-                      )}
-                    </div>
-
-                    {/* Line 3: Venue - "MorumBis" in gray */}
-                    <div className="w-full flex items-center min-w-0">
-                      {isEditingVenue ? (
-                        <div
-                          className="flex items-center gap-1 w-full"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <input
-                            type="text"
-                            value={editing.value}
-                            onChange={(e) =>
-                              setEditing({ ...editing, value: e.target.value })
-                            }
-                            onKeyDown={handleKeyDown}
-                            onBlur={handleSaveEdit}
-                            autoFocus
-                            className="bg-[#101517] border border-zinc-500 rounded px-1.5 py-0.5 text-[12.5px] font-normal text-white w-full focus:outline-none"
-                          />
-                          <button
-                            onClick={handleSaveEdit}
-                            className="p-0.5 rounded bg-zinc-600 text-white hover:opacity-90 cursor-pointer"
-                          >
-                            <Check className="w-3 h-3 stroke-[2.5]" />
-                          </button>
-                        </div>
-                      ) : (
-                        <p
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditing({
-                              type: 'venue',
-                              eventId: event.id,
-                              value: event.venue,
-                            });
-                          }}
-                          className="text-[#7D8F96] font-normal text-[13px] leading-none truncate inline-block cursor-pointer"
-                        >
-                          {event.venue || 'MorumBis'}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         ) : (
-          /* ========================================================================= */
-          /* ANTERIOR TAB - PRESERVES GROUPED EVENTS (Dia 28 e Dia 30)                 */
-          /* ========================================================================= */
+          /* Grouped Event Cards - Standard Horizontal Layout for both tabs */
           <div className="space-y-6 pb-6 pt-2">
             {(Object.entries(groupedEvents) as [string, ConcertEvent[]][]).map(([monthYear, groupEvents]) => {
               const subPrimaryEventId = groupEvents[0]?.id || '';
@@ -688,7 +408,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <section key={monthYear} className="relative">
                   {/* Sticky Month & Year Header */}
                   <div
-                    className="sticky z-20 bg-[#111718] py-1.5 -mx-4 px-4 select-none mb-3"
+                    className="sticky z-20 bg-[#121719] py-1.5 -mx-4 px-4 select-none mb-3"
                     style={{
                       top: 0,
                       paddingTop: 'calc(env(safe-area-inset-top, 0px) + 6px)',
@@ -707,7 +427,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             onKeyDown={handleKeyDown}
                             onBlur={handleSaveEdit}
                             autoFocus
-                            className="bg-[#172023] border border-[#00D2B4] rounded-[6px] px-2 py-0.5 text-[15px] font-medium text-white w-36 focus:outline-none"
+                            className="bg-[#182023] border border-[#00D2B4] rounded-[6px] px-2 py-0.5 text-[15px] font-medium text-white w-36 focus:outline-none"
                           />
                           <button
                             onClick={handleSaveEdit}
@@ -771,7 +491,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                               onSelectEvent(event);
                             }
                           }}
-                          className="w-full bg-[#172023] hover:bg-[#1E272B] active:scale-[0.985] rounded-[14px] overflow-hidden flex flex-row items-stretch cursor-pointer transition-all duration-150 shadow-sm select-none relative group/card"
+                          className="w-full bg-[#182023] hover:bg-[#1E272B] active:scale-[0.985] rounded-[14px] overflow-hidden flex flex-row items-stretch cursor-pointer transition-all duration-150 shadow-sm select-none relative group/card"
                           style={{
                             display: 'flex',
                             flexDirection: 'row',
@@ -783,7 +503,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             overflow: 'hidden',
                           }}
                         >
-                          {/* Left Artwork */}
+                          {/* Left Artwork - 88x88px with 8px rounded corners */}
                           <div
                             onDoubleClick={(e) => {
                               e.stopPropagation();
@@ -792,7 +512,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             onTouchStart={() => startLongPressImage(event.id)}
                             onTouchEnd={cancelLongPressImage}
                             onTouchCancel={cancelLongPressImage}
-                            className="w-[88px] h-[88px] shrink-0 bg-[#f3f3f3] overflow-hidden relative select-none rounded-[8px]"
+                            className="w-[88px] h-[88px] shrink-0 bg-[#f3e6d6] overflow-hidden relative select-none rounded-[8px]"
                             style={{
                               width: '88px',
                               height: '88px',
@@ -806,7 +526,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             }}
                           >
                             <img
-                              src={event.coverImage || '/bts-card-oficial.jpeg'}
+                              src={resolveCoverImage(event.coverImage)}
                               alt={event.title}
                               width="88"
                               height="88"
@@ -821,14 +541,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                 objectFit: 'contain',
                                 display: 'block',
                                 borderRadius: '8px',
-                              }}
-                              onError={(e) => {
-                                const target = e.currentTarget;
-                                if (target.src.includes('.jpeg')) {
-                                  target.src = '/bts-card-oficial.png';
-                                } else if (target.src.includes('.png')) {
-                                  target.src = '/bts-card-oficial.jpg';
-                                }
                               }}
                               loading="eager"
                               decoding="async"
@@ -886,51 +598,126 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                 </span>
                               )}
 
-                              <span
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setEditing({
-                                    type: 'date',
-                                    eventId: event.id,
-                                    value: dayDisplay,
-                                  });
-                                }}
-                                className="text-[#84959E] font-normal text-[13px] truncate inline-block cursor-pointer"
-                              >
-                                {dayDisplay}
-                              </span>
+                              {isEditingDate ? (
+                                <div
+                                  className="flex items-center gap-1 flex-1 min-w-0"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <input
+                                    type="text"
+                                    value={editing.value}
+                                    onChange={(e) =>
+                                      setEditing({ ...editing, value: e.target.value })
+                                    }
+                                    onKeyDown={handleKeyDown}
+                                    onBlur={handleSaveEdit}
+                                    autoFocus
+                                    className="bg-[#12171A] border border-zinc-500 rounded px-1.5 py-0.5 text-[12px] font-normal text-white w-32 focus:outline-none"
+                                  />
+                                  <button
+                                    onClick={handleSaveEdit}
+                                    className="p-0.5 rounded bg-zinc-600 text-white hover:opacity-90 cursor-pointer"
+                                  >
+                                    <Check className="w-3 h-3 stroke-[2.5]" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <span
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setEditing({
+                                      type: 'date',
+                                      eventId: event.id,
+                                      value: dayDisplay,
+                                    });
+                                  }}
+                                  className="text-[#84959E] font-normal text-[13px] truncate inline-block cursor-pointer"
+                                >
+                                  {dayDisplay}
+                                </span>
+                              )}
                             </div>
 
                             <div className="w-full flex items-center min-w-0 pt-0.5">
-                              <h3
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setEditing({
-                                    type: 'title',
-                                    eventId: event.id,
-                                    value: event.title,
-                                  });
-                                }}
-                                className="text-white font-normal text-[15.5px] leading-tight tracking-normal truncate inline-block max-w-[200px] cursor-pointer uppercase"
-                              >
-                                {event.title}
-                              </h3>
+                              {isEditingTitle ? (
+                                <div
+                                  className="flex items-center gap-1.5 w-full"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <input
+                                    type="text"
+                                    value={editing.value}
+                                    onChange={(e) =>
+                                      setEditing({ ...editing, value: e.target.value })
+                                    }
+                                    onKeyDown={handleKeyDown}
+                                    onBlur={handleSaveEdit}
+                                    autoFocus
+                                    className="bg-[#12171A] border border-[#00D2B4] rounded px-2 py-0.5 text-[14.5px] font-normal text-white w-full focus:outline-none"
+                                  />
+                                  <button
+                                    onClick={handleSaveEdit}
+                                    className="p-1 rounded bg-[#00D2B4] text-[#161C1C] hover:opacity-90 cursor-pointer"
+                                  >
+                                    <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <h3
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setEditing({
+                                      type: 'title',
+                                      eventId: event.id,
+                                      value: event.title,
+                                    });
+                                  }}
+                                  className="text-white font-normal text-[15.5px] leading-tight tracking-normal truncate inline-block max-w-[200px] cursor-pointer uppercase"
+                                >
+                                  {event.title}
+                                </h3>
+                              )}
                             </div>
 
                             <div className="w-full flex items-center min-w-0">
-                              <p
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setEditing({
-                                    type: 'venue',
-                                    eventId: event.id,
-                                    value: event.venue,
-                                  });
-                                }}
-                                className="text-[#84959E] font-normal text-[13.5px] leading-none truncate inline-block w-fit max-w-full cursor-pointer"
-                              >
-                                {event.venue}
-                              </p>
+                              {isEditingVenue ? (
+                                <div
+                                  className="flex items-center gap-1 w-full"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <input
+                                    type="text"
+                                    value={editing.value}
+                                    onChange={(e) =>
+                                      setEditing({ ...editing, value: e.target.value })
+                                    }
+                                    onKeyDown={handleKeyDown}
+                                    onBlur={handleSaveEdit}
+                                    autoFocus
+                                    className="bg-[#12171A] border border-zinc-500 rounded px-1.5 py-0.5 text-[12.5px] font-normal text-white w-full focus:outline-none"
+                                  />
+                                  <button
+                                    onClick={handleSaveEdit}
+                                    className="p-0.5 rounded bg-zinc-600 text-white hover:opacity-90 cursor-pointer"
+                                  >
+                                    <Check className="w-3 h-3 stroke-[2.5]" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <p
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setEditing({
+                                      type: 'venue',
+                                      eventId: event.id,
+                                      value: event.venue,
+                                    });
+                                  }}
+                                  className="text-[#84959E] font-normal text-[13.5px] leading-none truncate inline-block w-fit max-w-full cursor-pointer"
+                                >
+                                  {event.venue}
+                                </p>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -946,4 +733,5 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     </div>
   );
 };
+
 

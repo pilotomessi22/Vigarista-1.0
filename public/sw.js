@@ -65,9 +65,8 @@ self.addEventListener('fetch', (event) => {
             return networkResponse;
           })
           .catch(async () => {
-            // Fallback for bts poster if offline
-            if (url.pathname.includes('bts-poster')) {
-              const fallback = (await cache.match('/bts-poster-square.webp')) || (await cache.match('/bts-poster-square.jpg'));
+            if (url.pathname.includes('djavan-poster') || url.pathname.includes('bts-')) {
+              const fallback = await cache.match('/djavan-poster.png');
               if (fallback) return fallback;
             }
             return new Response('', { status: 404 });

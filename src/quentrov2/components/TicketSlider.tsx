@@ -1176,33 +1176,37 @@ export const TicketSlider: React.FC<TicketSliderProps> = ({
                 </button>
 
                 {/* Option 2: Event Poster / Image */}
-                <button
-                  onClick={() =>
-                    handleSetBanner(
-                      'custom',
-                      event.coverImage || '/bts-poster-square.webp'
-                    )
-                  }
-                  className="w-full p-3 rounded-xl bg-[#252E2E] hover:bg-[#2D3737] border border-zinc-700/60 active:scale-[0.99] flex items-center justify-between transition-all cursor-pointer"
-                >
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={event.coverImage || '/bts-poster-square.webp'}
-                      alt="Pôster"
-                      className="w-10 h-7 rounded object-cover"
-                      loading="eager"
-                      decoding="async"
-                    />
-                    <span className="text-xs font-semibold text-zinc-200">
-                      Pôster Oficial do Show
-                    </span>
-                  </div>
-                  {currentTicket.bannerType === 'custom' &&
-                    currentTicket.bannerImage ===
-                      (event.coverImage || '/bts-poster-square.webp') && (
-                      <Check className="w-4 h-4 text-[#00D2B4] stroke-[3]" />
-                    )}
-                </button>
+                {(() => {
+                  const resolvedPoster =
+                    !event.coverImage ||
+                    event.coverImage.includes('bts-card-oficial') ||
+                    event.coverImage.includes('bts-poster')
+                      ? '/djavan-poster.png'
+                      : event.coverImage;
+                  return (
+                    <button
+                      onClick={() => handleSetBanner('custom', resolvedPoster)}
+                      className="w-full p-3 rounded-xl bg-[#252E2E] hover:bg-[#2D3737] border border-zinc-700/60 active:scale-[0.99] flex items-center justify-between transition-all cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={resolvedPoster}
+                          alt="Pôster"
+                          className="w-10 h-7 rounded object-cover"
+                          loading="eager"
+                          decoding="async"
+                        />
+                        <span className="text-xs font-semibold text-zinc-200">
+                          Pôster Oficial do Show
+                        </span>
+                      </div>
+                      {currentTicket.bannerType === 'custom' &&
+                        currentTicket.bannerImage === resolvedPoster && (
+                          <Check className="w-4 h-4 text-[#00D2B4] stroke-[3]" />
+                        )}
+                    </button>
+                  );
+                })()}
 
                 {/* Option 3: Custom URL Input */}
                 <div className="p-3 rounded-xl bg-[#252E2E] border border-zinc-700/60 flex flex-col gap-2">
