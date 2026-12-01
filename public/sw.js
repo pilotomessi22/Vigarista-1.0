@@ -70,7 +70,7 @@ self.addEventListener('fetch', (event) => {
               url.pathname.includes('djavan-poster') ||
               url.pathname.includes('bts-')
             ) {
-              const fallback = await cache.match('/sandyjunior-poster.webp');
+              const fallback = await cache.match('/sandyjunior-poster.jpeg');
               if (fallback) return fallback;
             }
             return new Response('', { status: 404 });

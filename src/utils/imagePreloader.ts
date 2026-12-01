@@ -5,7 +5,7 @@
  */
 
 const IDLE_BACKGROUND_ASSETS = [
-  '/sandyjunior-poster.webp',
+  '/sandyjunior-poster.jpeg',
 ];
 
 const inMemoryDecodedImages: HTMLImageElement[] = [];

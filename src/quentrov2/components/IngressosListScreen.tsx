@@ -292,16 +292,17 @@ export const IngressosListScreen: React.FC<IngressosListScreenProps> = ({
                 <img
                   src={
                     !event.coverImage ||
+                    event.coverImage.includes('sandyjunior-poster.webp') ||
                     event.coverImage.includes('djavan-poster') ||
                     event.coverImage.includes('bts-card-oficial') ||
                     event.coverImage.includes('bts-poster')
-                      ? '/sandyjunior-poster.webp'
+                      ? '/sandyjunior-poster.jpeg'
                       : event.coverImage
                   }
                   alt={event.title}
                   width="88"
                   height="88"
-                  className="w-full h-full object-contain block select-none pointer-events-none rounded-[8px]"
+                  className="w-full h-full object-fill block select-none pointer-events-none rounded-[8px]"
                   style={{
                     width: '88px',
                     height: '88px',
@@ -309,7 +310,7 @@ export const IngressosListScreen: React.FC<IngressosListScreenProps> = ({
                     maxWidth: '88px',
                     minHeight: '88px',
                     maxHeight: '88px',
-                    objectFit: 'contain',
+                    objectFit: 'fill',
                     display: 'block',
                     borderRadius: '8px',
                   }}

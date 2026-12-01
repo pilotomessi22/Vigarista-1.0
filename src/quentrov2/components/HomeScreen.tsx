@@ -92,11 +92,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const resolveCoverImage = (coverImage?: string) => {
     if (
       !coverImage ||
+      coverImage.includes('sandyjunior-poster.webp') ||
       coverImage.includes('djavan-poster') ||
       coverImage.includes('bts-card-oficial') ||
       coverImage.includes('bts-poster')
     ) {
-      return '/sandyjunior-poster.webp';
+      return '/sandyjunior-poster.jpeg';
     }
     return coverImage;
   };
@@ -531,7 +532,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                               alt={event.title}
                               width="88"
                               height="88"
-                              className="w-full h-full object-contain block select-none pointer-events-none rounded-[8px]"
+                              className="w-full h-full object-fill block select-none pointer-events-none rounded-[8px]"
                               style={{
                                 width: '88px',
                                 height: '88px',
@@ -539,7 +540,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                 maxWidth: '88px',
                                 minHeight: '88px',
                                 maxHeight: '88px',
-                                objectFit: 'contain',
+                                objectFit: 'fill',
                                 display: 'block',
                                 borderRadius: '8px',
                               }}

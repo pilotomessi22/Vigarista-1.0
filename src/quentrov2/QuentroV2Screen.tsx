@@ -38,13 +38,18 @@ export function QuentroV2Screen({ onClose, initialEventId, className = '' }: Que
         if (Array.isArray(parsed) && parsed.length > 0) {
           const alreadyMigrated = localStorage.getItem(SANDY_MIGRATION_KEY) === 'true';
           if (alreadyMigrated) {
-            return parsed;
+            return parsed.map((evt) =>
+              evt.coverImage?.includes('sandyjunior-poster.webp')
+                ? { ...evt, coverImage: '/sandyjunior-poster.jpeg' }
+                : evt
+            );
           }
 
           const sandyTemplate = initialEvents[2];
           const migrated = parsed.map((evt) => {
             const hasOldCover =
               !evt.coverImage ||
+              evt.coverImage.includes('sandyjunior-poster.webp') ||
               evt.coverImage.includes('djavan-poster') ||
               evt.coverImage.includes('bts-card-oficial') ||
               evt.coverImage.includes('bts-poster');
@@ -84,14 +89,14 @@ export function QuentroV2Screen({ onClose, initialEventId, className = '' }: Que
                 dayNumber: '3',
                 monthYear: 'Julho 2027',
                 fullDate: 'Sábado, 03/07/2027 · 19:30hs',
-                coverImage: '/sandyjunior-poster.webp',
+                coverImage: '/sandyjunior-poster.jpeg',
                 tickets: nextTickets,
               };
             }
 
             return {
               ...evt,
-              coverImage: hasOldCover ? '/sandyjunior-poster.webp' : evt.coverImage,
+              coverImage: hasOldCover ? '/sandyjunior-poster.jpeg' : evt.coverImage,
             };
           });
 

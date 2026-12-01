@@ -23,7 +23,7 @@ export const initialEvents: ConcertEvent[] = [
     dayNumber: '28',
     monthYear: 'Outubro 2026',
     fullDate: 'Quarta-feira, 28/10/2026 · 20:00hs',
-    coverImage: '/sandyjunior-poster.webp',
+    coverImage: '/sandyjunior-poster.jpeg',
     status: 'upcoming',
     tickets: [
       {
@@ -77,7 +77,7 @@ export const initialEvents: ConcertEvent[] = [
     dayNumber: '30',
     monthYear: 'Outubro 2026',
     fullDate: 'Sexta-feira, 30/10/2026 · 20:00hs',
-    coverImage: '/sandyjunior-poster.webp',
+    coverImage: '/sandyjunior-poster.jpeg',
     status: 'upcoming',
     tickets: [
       {
@@ -122,7 +122,7 @@ export const initialEvents: ConcertEvent[] = [
     dayNumber: '3',
     monthYear: 'Julho 2027',
     fullDate: 'Sábado, 03/07/2027 · 19:30hs',
-    coverImage: '/sandyjunior-poster.webp',
+    coverImage: '/sandyjunior-poster.jpeg',
     status: 'upcoming',
     tickets: [
       {
