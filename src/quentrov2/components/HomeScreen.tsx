@@ -505,7 +505,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             overflow: 'hidden',
                           }}
                         >
-                          {/* Left Artwork - 92x98px with rounded corners, full unstretched cover */}
+                          {/* Left Artwork - Preserves original aspect ratio without zoom, crop, or artificial background */}
                           <div
                             onDoubleClick={(e) => {
                               e.stopPropagation();
@@ -514,14 +514,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             onTouchStart={() => startLongPressImage(event.id)}
                             onTouchEnd={cancelLongPressImage}
                             onTouchCancel={cancelLongPressImage}
-                            className="w-[92px] h-[98px] shrink-0 bg-[#182023] overflow-hidden relative select-none rounded-[10px]"
+                            className="h-[98px] w-fit shrink-0 overflow-hidden relative select-none rounded-[10px]"
                             style={{
-                              width: '92px',
                               height: '98px',
-                              minWidth: '92px',
-                              maxWidth: '92px',
-                              minHeight: '98px',
-                              maxHeight: '98px',
+                              width: 'fit-content',
                               flexShrink: 0,
                               borderRadius: '10px',
                               overflow: 'hidden',
@@ -530,18 +526,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             <img
                               src={resolveCoverImage(event.coverImage)}
                               alt={event.title}
-                              width="92"
-                              height="98"
-                              className="w-full h-full object-cover block select-none pointer-events-none rounded-[10px]"
+                              className="h-full w-auto block select-none pointer-events-none rounded-[10px]"
                               style={{
-                                width: '92px',
                                 height: '98px',
-                                minWidth: '92px',
-                                maxWidth: '92px',
-                                minHeight: '98px',
-                                maxHeight: '98px',
-                                objectFit: 'cover',
-                                objectPosition: 'center 48%',
+                                width: 'auto',
+                                maxWidth: '140px',
+                                objectFit: 'contain',
+                                objectPosition: 'center',
                                 display: 'block',
                                 borderRadius: '10px',
                               }}
