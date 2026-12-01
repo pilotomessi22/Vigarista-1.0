@@ -9,18 +9,28 @@ interface BtsCoverArtProps {
 
 export const BtsCoverArt: React.FC<BtsCoverArtProps> = ({
   className = '',
-  imageUrl = '/djavan-poster.png',
-  alt = 'Djavan',
+  imageUrl = '/sandyjunior-poster.webp',
+  alt = 'Sandy e Junior',
 }) => {
+  const src = imageUrl || '/sandyjunior-poster.webp';
   return (
     <div
-      className={`relative overflow-hidden bg-[#EAEAEA] flex items-center justify-center select-none ${className}`}
+      className={`relative overflow-hidden bg-[#151D30] flex items-center justify-center select-none ${className}`}
       style={{ aspectRatio: '1/1' }}
     >
       <img
-        src={imageUrl || '/djavan-poster.png'}
+        src={src}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover scale-110 blur-[6px] opacity-90 select-none pointer-events-none"
+        referrerPolicy="no-referrer"
+        loading="eager"
+        decoding="async"
+      />
+      <img
+        src={src}
         alt={alt}
-        className="w-full h-full object-cover object-center select-none pointer-events-none block"
+        className="relative z-10 w-full h-full object-contain object-center select-none pointer-events-none block"
         referrerPolicy="no-referrer"
         loading="eager"
         decoding="async"

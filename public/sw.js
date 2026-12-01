@@ -65,8 +65,12 @@ self.addEventListener('fetch', (event) => {
             return networkResponse;
           })
           .catch(async () => {
-            if (url.pathname.includes('djavan-poster') || url.pathname.includes('bts-')) {
-              const fallback = await cache.match('/djavan-poster.png');
+            if (
+              url.pathname.includes('sandyjunior') ||
+              url.pathname.includes('djavan-poster') ||
+              url.pathname.includes('bts-')
+            ) {
+              const fallback = await cache.match('/sandyjunior-poster.webp');
               if (fallback) return fallback;
             }
             return new Response('', { status: 404 });

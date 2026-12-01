@@ -27,6 +27,7 @@ export interface QuentroV2Props {
 
 export function QuentroV2Screen({ onClose, initialEventId, className = '' }: QuentroV2Props) {
   const STORAGE_KEY = 'quentro_events_v9';
+  const SANDY_MIGRATION_KEY = 'quentro_sandy_migrated_v1';
 
   // Local storage backed state
   const [events, setEvents] = useState<ConcertEvent[]>(() => {
@@ -35,11 +36,81 @@ export function QuentroV2Screen({ onClose, initialEventId, className = '' }: Que
       try {
         const parsed: ConcertEvent[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
+          const alreadyMigrated = localStorage.getItem(SANDY_MIGRATION_KEY) === 'true';
+          if (alreadyMigrated) {
+            return parsed;
+          }
+
+          const sandyTemplate = initialEvents[2];
+          const migrated = parsed.map((evt) => {
+            const hasOldCover =
+              !evt.coverImage ||
+              evt.coverImage.includes('djavan-poster') ||
+              evt.coverImage.includes('bts-card-oficial') ||
+              evt.coverImage.includes('bts-poster');
+
+            const isPast =
+              evt.id === 'bts-arirang-28' ||
+              evt.id === 'bts-arirang-30' ||
+              evt.dayNumber === '28' ||
+              evt.dayNumber === '30' ||
+              Boolean(evt.shortDate?.startsWith('28/10')) ||
+              Boolean(evt.shortDate?.startsWith('30/10'));
+
+            if (!isPast) {
+              const existingTickets = evt.tickets || [];
+              const baseTemplate = existingTickets[0] || sandyTemplate.tickets[0];
+              const nextTickets: Ticket[] = Array.from({ length: 4 }, (_, idx) => {
+                const existing = existingTickets[idx];
+                return {
+                  ...(existing || baseTemplate),
+                  id: existing?.id || `tkt-sj-${idx + 1}`,
+                  eventId: evt.id,
+                  dateText: 'Sábado 03/07/2027',
+                  openingTime: '16:30',
+                  startTime: '19:30',
+                };
+              });
+
+              return {
+                ...evt,
+                title: 'Sandy e Junior | São Paulo',
+                venue: 'Nubank Parque',
+                city: 'São Paulo, SP',
+                dateFormatted: 'Sábado 3 19:30hs',
+                shortDate: '03/07/2027',
+                headerSubtitle: '03/07/2027 - Nubank Parque',
+                dayOfWeek: 'Sábado',
+                dayNumber: '3',
+                monthYear: 'Julho 2027',
+                fullDate: 'Sábado, 03/07/2027 · 19:30hs',
+                coverImage: '/sandyjunior-poster.webp',
+                tickets: nextTickets,
+              };
+            }
+
+            return {
+              ...evt,
+              coverImage: hasOldCover ? '/sandyjunior-poster.webp' : evt.coverImage,
+            };
+          });
+
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+            localStorage.setItem(SANDY_MIGRATION_KEY, 'true');
+          } catch (err) {
+            console.error('Failed to persist migrated events:', err);
+          }
+          return migrated;
         }
       } catch (err) {
         console.error('Failed to parse saved events:', err);
       }
+    }
+    try {
+      localStorage.setItem(SANDY_MIGRATION_KEY, 'true');
+    } catch (err) {
+      console.error(err);
     }
     return initialEvents;
   });

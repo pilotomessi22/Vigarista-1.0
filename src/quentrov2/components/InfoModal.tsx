@@ -33,9 +33,10 @@ export const InfoModal: React.FC<InfoModalProps> = ({ event, onClose }) => {
             <img
               src={
                 !event.coverImage ||
+                event.coverImage.includes('djavan-poster') ||
                 event.coverImage.includes('bts-card-oficial') ||
                 event.coverImage.includes('bts-poster')
-                  ? '/djavan-poster.png'
+                  ? '/sandyjunior-poster.webp'
                   : event.coverImage
               }
               alt={event.title}
@@ -51,7 +52,11 @@ export const InfoModal: React.FC<InfoModalProps> = ({ event, onClose }) => {
             <MapPin className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
             <div>
               <span className="font-medium text-white block text-sm">{event.venue}</span>
-              <p className="text-zinc-400 mt-0.5">Praça Roberto Gomes Pedrosa, 1 - Morumbi</p>
+              <p className="text-zinc-400 mt-0.5">
+                {event.venue?.toLowerCase().includes('nubank')
+                  ? 'Av. Francisco Matarazzo, 1705 - Água Branca'
+                  : 'Praça Roberto Gomes Pedrosa, 1 - Morumbi'}
+              </p>
               <p className="text-zinc-500">{event.city}</p>
             </div>
           </div>
@@ -61,8 +66,18 @@ export const InfoModal: React.FC<InfoModalProps> = ({ event, onClose }) => {
             <Clock className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
             <div>
               <span className="font-medium text-white block text-sm">Horários</span>
-              <p className="text-zinc-400 mt-0.5">Abertura dos portões: <strong className="text-zinc-200 font-medium">16:00hs</strong></p>
-              <p className="text-zinc-400">Início previsto do show: <strong className="text-zinc-200 font-medium">20:00hs</strong></p>
+              <p className="text-zinc-400 mt-0.5">
+                Abertura dos portões:{' '}
+                <strong className="text-zinc-200 font-medium">
+                  {event.tickets?.[0]?.openingTime ? `${event.tickets[0].openingTime}hs` : '16:30hs'}
+                </strong>
+              </p>
+              <p className="text-zinc-400">
+                Início previsto do show:{' '}
+                <strong className="text-zinc-200 font-medium">
+                  {event.tickets?.[0]?.startTime ? `${event.tickets[0].startTime}hs` : '19:30hs'}
+                </strong>
+              </p>
             </div>
           </div>
 

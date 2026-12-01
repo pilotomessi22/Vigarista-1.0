@@ -92,10 +92,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const resolveCoverImage = (coverImage?: string) => {
     if (
       !coverImage ||
+      coverImage.includes('djavan-poster') ||
       coverImage.includes('bts-card-oficial') ||
       coverImage.includes('bts-poster')
     ) {
-      return '/djavan-poster.png';
+      return '/sandyjunior-poster.webp';
     }
     return coverImage;
   };
@@ -122,9 +123,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       ? pastEventsFromEvents
       : pastEvents;
 
-  // Group events by monthYear (e.g. "Outubro 2026")
+  // Group events by monthYear (e.g. "Julho 2027")
   const groupedEvents = displayedEvents.reduce((acc, event) => {
-    const key = event.monthYear || 'Outubro 2026';
+    const key = event.monthYear || 'Julho 2027';
     if (!acc[key]) acc[key] = [];
     acc[key].push(event);
     return acc;
@@ -163,7 +164,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           dayOfWeek,
           dayNumber,
           dateFormatted: trimmed,
-          fullDate: `${trimmed} 20:00hs`,
+          fullDate: trimmed.includes('hs') ? trimmed : `${trimmed} 20:00hs`,
         });
         showToast('Data salva com sucesso!');
       }
@@ -175,7 +176,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     } else if (editing.type === 'venue') {
       if (trimmed && onUpdateEvent) {
         const currentEvt = events.find((e) => e.id === editing.eventId);
-        const shortDate = currentEvt?.shortDate || '30/10/2026';
+        const shortDate = currentEvt?.shortDate || '03/07/2027';
         onUpdateEvent(editing.eventId, {
           venue: trimmed,
           headerSubtitle: `${shortDate} – ${trimmed}`,
@@ -503,7 +504,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             overflow: 'hidden',
                           }}
                         >
-                          {/* Left Artwork - 88x88px with 8px rounded corners */}
+                          {/* Left Artwork - 88x88px with 8px rounded corners, uncropped full poster over ambient backdrop */}
                           <div
                             onDoubleClick={(e) => {
                               e.stopPropagation();
@@ -512,7 +513,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             onTouchStart={() => startLongPressImage(event.id)}
                             onTouchEnd={cancelLongPressImage}
                             onTouchCancel={cancelLongPressImage}
-                            className="w-[88px] h-[88px] shrink-0 bg-[#f3e6d6] overflow-hidden relative select-none rounded-[8px]"
+                            className="w-[88px] h-[88px] shrink-0 bg-[#151D30] overflow-hidden relative select-none rounded-[8px]"
                             style={{
                               width: '88px',
                               height: '88px',
@@ -527,10 +528,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           >
                             <img
                               src={resolveCoverImage(event.coverImage)}
+                              alt=""
+                              aria-hidden="true"
+                              className="absolute inset-0 w-full h-full object-cover scale-110 blur-[6px] opacity-90 select-none pointer-events-none"
+                              loading="eager"
+                              decoding="async"
+                            />
+                            <img
+                              src={resolveCoverImage(event.coverImage)}
                               alt={event.title}
                               width="88"
                               height="88"
-                              className="w-full h-full object-contain block select-none pointer-events-none rounded-[8px]"
+                              className="relative z-10 w-full h-full object-contain block select-none pointer-events-none rounded-[8px]"
                               style={{
                                 width: '88px',
                                 height: '88px',
@@ -594,7 +603,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                   }}
                                   className="text-[#00D2B4] font-normal text-[13px] tracking-normal shrink-0 inline-block w-fit cursor-pointer"
                                 >
-                                  {ticketCount === 1 ? '1 Ingresso' : `${ticketCount} Ingressos`}
+                                  {ticketCount === 1 ? '1 ingresso' : `${ticketCount} ingressos`}
                                 </span>
                               )}
 
@@ -672,7 +681,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                       value: event.title,
                                     });
                                   }}
-                                  className="text-white font-normal text-[15.5px] leading-tight tracking-normal truncate inline-block max-w-[200px] cursor-pointer uppercase"
+                                  className="text-white font-normal text-[15.5px] leading-tight tracking-normal truncate inline-block max-w-full cursor-pointer"
                                 >
                                   {event.title}
                                 </h3>
