@@ -504,7 +504,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             overflow: 'hidden',
                           }}
                         >
-                          {/* Left Artwork - 88x88px with 8px rounded corners, uncropped full poster over ambient backdrop */}
+                          {/* Left Artwork - 88x88px with 8px rounded corners */}
                           <div
                             onDoubleClick={(e) => {
                               e.stopPropagation();
@@ -513,7 +513,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             onTouchStart={() => startLongPressImage(event.id)}
                             onTouchEnd={cancelLongPressImage}
                             onTouchCancel={cancelLongPressImage}
-                            className="w-[88px] h-[88px] shrink-0 bg-[#151D30] overflow-hidden relative select-none rounded-[8px]"
+                            className="w-[88px] h-[88px] shrink-0 bg-[#182023] overflow-hidden relative select-none rounded-[8px]"
                             style={{
                               width: '88px',
                               height: '88px',
@@ -528,18 +528,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           >
                             <img
                               src={resolveCoverImage(event.coverImage)}
-                              alt=""
-                              aria-hidden="true"
-                              className="absolute inset-0 w-full h-full object-cover scale-110 blur-[6px] opacity-90 select-none pointer-events-none"
-                              loading="eager"
-                              decoding="async"
-                            />
-                            <img
-                              src={resolveCoverImage(event.coverImage)}
                               alt={event.title}
                               width="88"
                               height="88"
-                              className="relative z-10 w-full h-full object-contain block select-none pointer-events-none rounded-[8px]"
+                              className="w-full h-full object-contain block select-none pointer-events-none rounded-[8px]"
                               style={{
                                 width: '88px',
                                 height: '88px',

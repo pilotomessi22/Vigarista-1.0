@@ -268,67 +268,55 @@ export const IngressosListScreen: React.FC<IngressosListScreenProps> = ({
               }}
             >
               {/* Left Artwork - Exactly 88x88px with subtle 8px rounded corners aligned with card height */}
-              {(() => {
-                const resolvedCover =
-                  !event.coverImage ||
-                  event.coverImage.includes('djavan-poster') ||
-                  event.coverImage.includes('bts-card-oficial') ||
-                  event.coverImage.includes('bts-poster')
-                    ? '/sandyjunior-poster.webp'
-                    : event.coverImage;
-                return (
-                  <div
-                    onDoubleClick={(e) => {
-                      e.stopPropagation();
-                      handleTriggerImageUpload(e);
-                    }}
-                    onTouchStart={startLongPressImage}
-                    onTouchEnd={cancelLongPressImage}
-                    onTouchCancel={cancelLongPressImage}
-                    className="w-[88px] h-[88px] shrink-0 bg-[#151D30] overflow-hidden relative select-none rounded-[8px]"
-                    style={{
-                      width: '88px',
-                      height: '88px',
-                      minWidth: '88px',
-                      maxWidth: '88px',
-                      minHeight: '88px',
-                      maxHeight: '88px',
-                      flexShrink: 0,
-                      borderRadius: '8px',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <img
-                      src={resolvedCover}
-                      alt=""
-                      aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover scale-110 blur-[6px] opacity-90 select-none pointer-events-none"
-                      loading="eager"
-                      decoding="async"
-                    />
-                    <img
-                      src={resolvedCover}
-                      alt={event.title}
-                      width="88"
-                      height="88"
-                      className="relative z-10 w-full h-full object-contain block select-none pointer-events-none rounded-[8px]"
-                      style={{
-                        width: '88px',
-                        height: '88px',
-                        minWidth: '88px',
-                        maxWidth: '88px',
-                        minHeight: '88px',
-                        maxHeight: '88px',
-                        objectFit: 'contain',
-                        display: 'block',
-                        borderRadius: '8px',
-                      }}
-                      loading="eager"
-                      decoding="async"
-                    />
-                  </div>
-                );
-              })()}
+              <div
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  handleTriggerImageUpload(e);
+                }}
+                onTouchStart={startLongPressImage}
+                onTouchEnd={cancelLongPressImage}
+                onTouchCancel={cancelLongPressImage}
+                className="w-[88px] h-[88px] shrink-0 bg-[#182023] overflow-hidden relative select-none rounded-[8px]"
+                style={{
+                  width: '88px',
+                  height: '88px',
+                  minWidth: '88px',
+                  maxWidth: '88px',
+                  minHeight: '88px',
+                  maxHeight: '88px',
+                  flexShrink: 0,
+                  borderRadius: '8px',
+                  overflow: 'hidden',
+                }}
+              >
+                <img
+                  src={
+                    !event.coverImage ||
+                    event.coverImage.includes('djavan-poster') ||
+                    event.coverImage.includes('bts-card-oficial') ||
+                    event.coverImage.includes('bts-poster')
+                      ? '/sandyjunior-poster.webp'
+                      : event.coverImage
+                  }
+                  alt={event.title}
+                  width="88"
+                  height="88"
+                  className="w-full h-full object-contain block select-none pointer-events-none rounded-[8px]"
+                  style={{
+                    width: '88px',
+                    height: '88px',
+                    minWidth: '88px',
+                    maxWidth: '88px',
+                    minHeight: '88px',
+                    maxHeight: '88px',
+                    objectFit: 'contain',
+                    display: 'block',
+                    borderRadius: '8px',
+                  }}
+                  loading="eager"
+                  decoding="async"
+                />
+              </div>
 
               {/* Right Content Area: Spacious layout with clean internal padding */}
               <div
