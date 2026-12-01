@@ -93,11 +93,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     if (
       !coverImage ||
       coverImage.includes('sandyjunior-poster.webp') ||
+      coverImage.includes('sandyjunior-poster.jpeg') ||
       coverImage.includes('djavan-poster') ||
       coverImage.includes('bts-card-oficial') ||
       coverImage.includes('bts-poster')
     ) {
-      return '/sandyjunior-poster.jpeg';
+      return '/sandyjunior-poster.png';
     }
     return coverImage;
   };
@@ -498,14 +499,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             display: 'flex',
                             flexDirection: 'row',
                             alignItems: 'stretch',
-                            height: '98px',
-                            minHeight: '98px',
-                            maxHeight: '98px',
+                            height: '116px',
+                            minHeight: '116px',
+                            maxHeight: '116px',
                             borderRadius: '14px',
                             overflow: 'hidden',
                           }}
                         >
-                          {/* Left Artwork - Preserves original aspect ratio without zoom, crop, or artificial background */}
+                          {/* Left Artwork - 116x116px matching reference card proportions */}
                           <div
                             onDoubleClick={(e) => {
                               e.stopPropagation();
@@ -514,10 +515,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             onTouchStart={() => startLongPressImage(event.id)}
                             onTouchEnd={cancelLongPressImage}
                             onTouchCancel={cancelLongPressImage}
-                            className="h-[98px] w-fit shrink-0 overflow-hidden relative select-none rounded-[10px]"
+                            className="w-[116px] h-[116px] shrink-0 overflow-hidden relative select-none rounded-[10px]"
                             style={{
-                              height: '98px',
-                              width: 'fit-content',
+                              width: '116px',
+                              height: '116px',
+                              minWidth: '116px',
+                              maxWidth: '116px',
+                              minHeight: '116px',
+                              maxHeight: '116px',
                               flexShrink: 0,
                               borderRadius: '10px',
                               overflow: 'hidden',
@@ -526,11 +531,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             <img
                               src={resolveCoverImage(event.coverImage)}
                               alt={event.title}
-                              className="h-full w-auto block select-none pointer-events-none rounded-[10px]"
+                              width="116"
+                              height="116"
+                              className="w-full h-full block select-none pointer-events-none rounded-[10px]"
                               style={{
-                                height: '98px',
-                                width: 'auto',
-                                maxWidth: '140px',
+                                width: '116px',
+                                height: '116px',
                                 objectFit: 'contain',
                                 objectPosition: 'center',
                                 display: 'block',
@@ -543,7 +549,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
                           {/* Right Content Area */}
                           <div
-                            className="flex-1 min-w-0 flex flex-col justify-center px-3.5 py-2 space-y-1"
+                            className="flex-1 min-w-0 flex flex-col justify-center px-3.5 py-2.5 space-y-1.5"
                             style={{
                               flex: 1,
                               minWidth: 0,
@@ -666,7 +672,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                       value: event.title,
                                     });
                                   }}
-                                  className="text-white font-medium text-[15.5px] leading-tight tracking-normal truncate inline-block max-w-full cursor-pointer"
+                                  className="text-white font-medium text-[16px] leading-tight tracking-tight truncate inline-block max-w-full cursor-pointer"
                                 >
                                   {event.title}
                                 </h3>
@@ -707,7 +713,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                       value: event.venue,
                                     });
                                   }}
-                                  className="text-[#84959E] font-normal text-[13.5px] leading-none truncate inline-block w-fit max-w-full cursor-pointer"
+                                  className="text-[#84959E] font-normal text-[14.5px] leading-none truncate inline-block w-fit max-w-full cursor-pointer"
                                 >
                                   {event.venue}
                                 </p>

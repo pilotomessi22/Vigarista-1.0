@@ -1180,10 +1180,11 @@ export const TicketSlider: React.FC<TicketSliderProps> = ({
                   const resolvedPoster =
                     !event.coverImage ||
                     event.coverImage.includes('sandyjunior-poster.webp') ||
+                    event.coverImage.includes('sandyjunior-poster.jpeg') ||
                     event.coverImage.includes('djavan-poster') ||
                     event.coverImage.includes('bts-card-oficial') ||
                     event.coverImage.includes('bts-poster')
-                      ? '/sandyjunior-poster.jpeg'
+                      ? '/sandyjunior-poster.png'
                       : event.coverImage;
                   return (
                     <button
