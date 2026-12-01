@@ -302,7 +302,7 @@ export const IngressosListScreen: React.FC<IngressosListScreenProps> = ({
                   alt={event.title}
                   width="88"
                   height="88"
-                  className="w-full h-full object-fill block select-none pointer-events-none rounded-[8px]"
+                  className="w-full h-full object-cover block select-none pointer-events-none rounded-[8px]"
                   style={{
                     width: '88px',
                     height: '88px',
@@ -310,7 +310,8 @@ export const IngressosListScreen: React.FC<IngressosListScreenProps> = ({
                     maxWidth: '88px',
                     minHeight: '88px',
                     maxHeight: '88px',
-                    objectFit: 'fill',
+                    objectFit: 'cover',
+                    objectPosition: 'center 50%',
                     display: 'block',
                     borderRadius: '8px',
                   }}

@@ -498,14 +498,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             display: 'flex',
                             flexDirection: 'row',
                             alignItems: 'stretch',
-                            height: '88px',
-                            minHeight: '88px',
-                            maxHeight: '88px',
+                            height: '98px',
+                            minHeight: '98px',
+                            maxHeight: '98px',
                             borderRadius: '14px',
                             overflow: 'hidden',
                           }}
                         >
-                          {/* Left Artwork - 88x88px with 8px rounded corners */}
+                          {/* Left Artwork - 92x98px with rounded corners, full unstretched cover */}
                           <div
                             onDoubleClick={(e) => {
                               e.stopPropagation();
@@ -514,35 +514,36 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             onTouchStart={() => startLongPressImage(event.id)}
                             onTouchEnd={cancelLongPressImage}
                             onTouchCancel={cancelLongPressImage}
-                            className="w-[88px] h-[88px] shrink-0 bg-[#182023] overflow-hidden relative select-none rounded-[8px]"
+                            className="w-[92px] h-[98px] shrink-0 bg-[#182023] overflow-hidden relative select-none rounded-[10px]"
                             style={{
-                              width: '88px',
-                              height: '88px',
-                              minWidth: '88px',
-                              maxWidth: '88px',
-                              minHeight: '88px',
-                              maxHeight: '88px',
+                              width: '92px',
+                              height: '98px',
+                              minWidth: '92px',
+                              maxWidth: '92px',
+                              minHeight: '98px',
+                              maxHeight: '98px',
                               flexShrink: 0,
-                              borderRadius: '8px',
+                              borderRadius: '10px',
                               overflow: 'hidden',
                             }}
                           >
                             <img
                               src={resolveCoverImage(event.coverImage)}
                               alt={event.title}
-                              width="88"
-                              height="88"
-                              className="w-full h-full object-fill block select-none pointer-events-none rounded-[8px]"
+                              width="92"
+                              height="98"
+                              className="w-full h-full object-cover block select-none pointer-events-none rounded-[10px]"
                               style={{
-                                width: '88px',
-                                height: '88px',
-                                minWidth: '88px',
-                                maxWidth: '88px',
-                                minHeight: '88px',
-                                maxHeight: '88px',
-                                objectFit: 'fill',
+                                width: '92px',
+                                height: '98px',
+                                minWidth: '92px',
+                                maxWidth: '92px',
+                                minHeight: '98px',
+                                maxHeight: '98px',
+                                objectFit: 'cover',
+                                objectPosition: 'center 48%',
                                 display: 'block',
-                                borderRadius: '8px',
+                                borderRadius: '10px',
                               }}
                               loading="eager"
                               decoding="async"
@@ -674,7 +675,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                       value: event.title,
                                     });
                                   }}
-                                  className="text-white font-normal text-[15.5px] leading-tight tracking-normal truncate inline-block max-w-full cursor-pointer"
+                                  className="text-white font-medium text-[15.5px] leading-tight tracking-normal truncate inline-block max-w-full cursor-pointer"
                                 >
                                   {event.title}
                                 </h3>

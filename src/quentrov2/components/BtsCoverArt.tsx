@@ -21,7 +21,7 @@ export const BtsCoverArt: React.FC<BtsCoverArtProps> = ({
       <img
         src={src}
         alt={alt}
-        className="w-full h-full object-fill object-center select-none pointer-events-none block"
+        className="w-full h-full object-cover object-center select-none pointer-events-none block"
         referrerPolicy="no-referrer"
         loading="eager"
         decoding="async"
