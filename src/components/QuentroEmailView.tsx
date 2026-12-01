@@ -554,11 +554,29 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
     setTimeout(() => setSaveNotification(null), 3500);
   };
 
+  // Helper to get exact sector price based on modality (Meia vs Inteira)
+  const getSectorPrice = (sectorName: string): number => {
+    const isInteira = /inteira/i.test(sectorName);
+    if (/pista\s*premium/i.test(sectorName)) {
+      return isInteira ? 690 : 345;
+    }
+    if (/pista/i.test(sectorName)) {
+      return isInteira ? 390 : 195;
+    }
+    if (/superior/i.test(sectorName)) {
+      return isInteira ? 350 : 365;
+    }
+    if (/inferior/i.test(sectorName)) {
+      return isInteira ? 590 : 295;
+    }
+    return isInteira ? 390 : 195;
+  };
+
   // Helper to toggle sector string seamlessly through available sectors
   const toggleSectorStr = (str: string) => {
     if (!str) return 'Pista - Meia-Entrada';
 
-    let suffix = '';
+    let suffix = '- Meia-Entrada';
     const dashIdx = str.indexOf('-');
     if (dashIdx !== -1) {
       suffix = str.substring(dashIdx).trim();
@@ -568,18 +586,16 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
       suffix = '- Inteira';
     }
 
-    if (/pista\s*premium/i.test(str)) {
+    if (/superior/i.test(str)) {
       return `Pista ${suffix}`.trim();
-    } else if (/pista/i.test(str)) {
-      return `Arquibancada ${suffix}`.trim();
-    } else if (/arquibancada/i.test(str)) {
-      return `Cadeira Inferior ${suffix}`.trim();
-    } else if (/cadeira\s*inferior/i.test(str)) {
+    } else if (/pista\s*premium/i.test(str)) {
       return `Cadeira Superior ${suffix}`.trim();
-    } else if (/cadeira/i.test(str)) {
+    } else if (/pista/i.test(str)) {
+      return `Cadeira Inferior ${suffix}`.trim();
+    } else if (/inferior/i.test(str)) {
       return `Pista Premium ${suffix}`.trim();
     }
-    return `Pista ${suffix}`.trim();
+    return `Cadeira Superior ${suffix}`.trim();
   };
 
   // Hidden quick toggles for date and sector
@@ -619,10 +635,7 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
 
   const handleToggleSector = () => {
     const nextSector = toggleSectorStr(order.sector);
-    const isArquibancada = /arquibancada/i.test(nextSector);
-    const isCadeira = /cadeira/i.test(nextSector);
-    const isPremium = /premium/i.test(nextSector);
-    const nextTicketPrice = isPremium ? 850 : isCadeira ? 580 : isArquibancada ? 340 : 625;
+    const nextTicketPrice = getSectorPrice(nextSector);
 
     let updatedItems = order.items;
     let nextServiceFee = 0;
@@ -631,10 +644,7 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
     if (order.items && order.items.length > 0) {
       updatedItems = order.items.map((it) => {
         const itemNextSector = toggleSectorStr(it.sector);
-        const itArquibancada = /arquibancada/i.test(itemNextSector);
-        const itCadeira = /cadeira/i.test(itemNextSector);
-        const itPremium = /premium/i.test(itemNextSector);
-        const itemNextPrice = itPremium ? 850 : itCadeira ? 580 : itArquibancada ? 340 : 625;
+        const itemNextPrice = getSectorPrice(itemNextSector);
         return {
           ...it,
           sector: itemNextSector,
@@ -1233,9 +1243,9 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                   {[
                     { slot: '1', name: 'Pôster 1', detail: 'BTS Pista Meia', tag: 'Pista' },
-                    { slot: '2', name: 'Pôster 2', detail: 'BTS Arq. Meia', tag: 'Arquibancada' },
-                    { slot: '3', name: 'Pôster 3', detail: 'BTS Pista (2 ing)', tag: '2 Ingressos' },
-                    { slot: '4', name: 'Pôster 4', detail: 'BTS Arq. Inteira', tag: 'Inteira' },
+                    { slot: '2', name: 'Pôster 2', detail: 'BTS Cad. Inf. Meia', tag: 'Cadeira Inferior' },
+                    { slot: '3', name: 'Pôster 3', detail: 'BTS Pista Prem. (2 ing)', tag: '2 Ingressos' },
+                    { slot: '4', name: 'Pôster 4', detail: 'BTS Cad. Sup. Inteira', tag: 'Inteira' },
                   ].map(({ slot, name, detail, tag }) => {
                     const isChecked = batchTargetSlots.includes(slot as any);
                     const isActive = activeOrderSlot === slot;
@@ -1364,9 +1374,9 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     {[
                       { slot: '1', name: 'Pôster 1', detail: 'Pista Meia' },
-                      { slot: '2', name: 'Pôster 2', detail: 'Arq. Meia' },
-                      { slot: '3', name: 'Pôster 3', detail: 'Pista Inteira (2 ing)' },
-                      { slot: '4', name: 'Pôster 4', detail: 'Arq. Inteira' },
+                      { slot: '2', name: 'Pôster 2', detail: 'Cad. Inf. Meia' },
+                      { slot: '3', name: 'Pôster 3', detail: 'Pista Prem. (2 ing)' },
+                      { slot: '4', name: 'Pôster 4', detail: 'Cad. Sup. Inteira' },
                     ].map(({ slot, name, detail }) => {
                       const isChecked = selectedLazySlots.includes(slot as any);
                       const isCurrent = activeOrderSlot === slot;
@@ -1689,7 +1699,7 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                       value={formData.sector}
                       onChange={(e) => handleSectorChange(e.target.value)}
                       className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
-                      placeholder="Pista - Meia-Entrada - Pré-Venda Army Membership"
+                      placeholder="Pista - Meia-Entrada"
                     />
                   </div>
                 </>
@@ -1911,7 +1921,7 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                   <span
                     onClick={handleToggleSector}
                     className="cursor-pointer select-none active:opacity-70 transition-opacity inline-block"
-                    title="Clique para alternar o setor (Pista <-> Arquibancada)"
+                    title="Clique para alternar o setor (Cadeira Superior / Pista / Cadeira Inferior / Pista Premium)"
                   >
                     {item.sector}
                   </span>

@@ -359,12 +359,12 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
           attendeeName: formData.attendeeName || 'Nome do Titular',
           attendeeCpf: formData.attendeeCpf || '',
           sector: formData.sector || 'Pista - Meia-Entrada',
-          ticketPrice: Number(formData.ticketPrice) || 340,
+          ticketPrice: Number(formData.ticketPrice) || 195,
           attendeeCategory: formData.attendeeCategory || 'Meia-Entrada',
         }];
 
     const nextIndex = baseItems.length + 1;
-    const basePrice = Number(formData.ticketPrice) || (baseItems[0]?.ticketPrice ?? 340);
+    const basePrice = Number(formData.ticketPrice) || (baseItems[0]?.ticketPrice ?? 195);
     const newItem = {
       attendeeName: formData.attendeeName ? `${formData.attendeeName} (${nextIndex})` : `Titular ${nextIndex}`,
       attendeeCpf: formData.attendeeCpf || '',
@@ -400,7 +400,7 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
           attendeeName: formData.attendeeName || 'Nome do Titular',
           attendeeCpf: formData.attendeeCpf || '',
           sector: formData.sector || 'Pista - Meia-Entrada',
-          ticketPrice: Number(formData.ticketPrice) || 340,
+          ticketPrice: Number(formData.ticketPrice) || 195,
           attendeeCategory: formData.attendeeCategory || 'Meia-Entrada',
         }];
 
@@ -647,16 +647,19 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
   // Helper to get exact sector price based on modality (Meia vs Inteira)
   const getSectorPrice = (sectorName: string): number => {
     const isInteira = /inteira/i.test(sectorName);
-    if (/arquibancada/i.test(sectorName)) {
-      return isInteira ? 680 : 340;
+    if (/pista\s*premium/i.test(sectorName)) {
+      return isInteira ? 690 : 345;
+    }
+    if (/pista/i.test(sectorName)) {
+      return isInteira ? 390 : 195;
     }
     if (/superior/i.test(sectorName)) {
-      return isInteira ? 980 : 490;
+      return isInteira ? 350 : 365;
     }
     if (/inferior/i.test(sectorName)) {
-      return isInteira ? 1080 : 540;
+      return isInteira ? 590 : 295;
     }
-    return isInteira ? 1250 : 625;
+    return isInteira ? 390 : 195;
   };
 
   // Helper to toggle sector string seamlessly through available sectors
@@ -672,16 +675,16 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
       suffix = '- Inteira';
     }
 
-    if (/pista/i.test(str)) {
-      return `Arquibancada ${suffix}`.trim();
-    } else if (/arquibancada/i.test(str)) {
+    if (/superior/i.test(str)) {
+      return `Pista ${suffix}`.trim();
+    } else if (/pista\s*premium/i.test(str)) {
       return `Cadeira Superior ${suffix}`.trim();
-    } else if (/superior/i.test(str)) {
+    } else if (/pista/i.test(str)) {
       return `Cadeira Inferior ${suffix}`.trim();
     } else if (/inferior/i.test(str)) {
-      return `Pista ${suffix}`.trim();
+      return `Pista Premium ${suffix}`.trim();
     }
-    return `Pista ${suffix}`.trim();
+    return `Cadeira Superior ${suffix}`.trim();
   };
 
   // Hidden quick toggles for date and sector
@@ -1134,7 +1137,7 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
                         value={formData.sector}
                         onChange={(e) => handleSectorChange(e.target.value)}
                         className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                        placeholder="Pista - Meia-Entrada - Pré-Venda Army Membership"
+                        placeholder="Pista - Meia-Entrada"
                       />
                     </div>
                   </div>
@@ -1371,7 +1374,7 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
                     <span
                       onClick={handleToggleSector}
                       className="cursor-pointer select-none active:opacity-70 transition-opacity inline-block"
-                      title="Clique para alternar o setor (Pista <-> Arquibancada)"
+                      title="Clique para alternar o setor (Cadeira Superior / Pista / Cadeira Inferior / Pista Premium)"
                     >
                       {item.sector}
                     </span>

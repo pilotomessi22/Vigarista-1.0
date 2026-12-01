@@ -52,7 +52,7 @@ import {
   reactivateLicenseKey,
 } from '../utils/licenseManager';
 import { maskIp } from '../utils/deviceSecurity';
-import { subscribeToCloudSync, forceSyncFromCloud } from '../utils/firebaseSync';
+import { subscribeToCloudSync, forceSyncFromCloud, triggerGlobalClientCacheClear } from '../utils/firebaseSync';
 import {
   LoginAttemptLog,
   subscribeToLoginLogs,
@@ -265,6 +265,18 @@ export const MasterAdminPanel: React.FC<MasterAdminPanelProps> = ({
     });
   };
 
+  const handleClearAllClientsCache = async () => {
+    setIsCloudSyncing(true);
+    const ok = await triggerGlobalClientCacheClear();
+    setIsCloudSyncing(false);
+    setAdminFeedback({
+      type: ok ? 'success' : 'error',
+      text: ok
+        ? 'Cache de todos os clientes limpo e sincronizado com sucesso!'
+        : 'Cache local limpo (nuvem indisponível no momento).',
+    });
+  };
+
   if (!isOpen) return null;
 
   const handleGenerateKey = (e: React.FormEvent) => {
@@ -398,6 +410,16 @@ export const MasterAdminPanel: React.FC<MasterAdminPanelProps> = ({
             >
               <ExternalLink className="w-4 h-4 shrink-0" />
               <span>Copiar Link de Vendas</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleClearAllClientsCache}
+              disabled={isCloudSyncing}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50"
+              title="Limpar cache de todos os clientes conectados"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isCloudSyncing ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Limpar Cache Clientes</span>
             </button>
             {onEnterAppAsMaster && (
               <button

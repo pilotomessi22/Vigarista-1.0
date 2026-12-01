@@ -9,7 +9,7 @@ export interface Ticket {
   gate: string; // 'Portão 1'
   titularName: string; // 'Fernanda Lucena'
   titularCpf?: string; // '662.266.173-14'
-  taxaText?: string; // 'ESTUDA: Meia-Entrada - R$ 490'
+  taxaText?: string; // 'ESTUDA: Meia-Entrada - R$ 365,00'
   categoryBanner?: string; // 'MEIA-ENTRADA'
   hashtagText?: string; // '#OAoVivoÉAgora'
   qrData: string;

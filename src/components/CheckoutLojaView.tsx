@@ -725,7 +725,7 @@ export const CheckoutLojaView: React.FC<CheckoutLojaViewProps> = ({
               </div>
               <span className="font-bold text-white block text-sm">4 Slots Prontos & 100% Editáveis</span>
               <p className="text-gray-400 leading-relaxed text-[11px]">
-                Slots com Pista Meia, VIP, Inteira e Arquibancada com recálculo automático em tempo real.
+                Slots com Cadeira Superior, Pista, Cadeira Inferior e Pista Premium com recálculo automático em tempo real.
               </p>
             </div>
 

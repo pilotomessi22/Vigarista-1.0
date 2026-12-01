@@ -410,7 +410,7 @@ export default function App() {
     return INITIAL_ORDER_1;
   });
 
-  // Independent Order #2 (BTS Arquibancada Meia - 01/11)
+  // Independent Order #2 (BTS Cadeira Inferior Meia - 01/11)
   const [order2, setOrder2] = useState<OrderItem>(() => {
     if (urlOrderInfo && urlOrderInfo.slot === '2') {
       try {
@@ -432,7 +432,7 @@ export default function App() {
     return INITIAL_ORDER_2;
   });
 
-  // Independent Order #3 (BTS Pista Inteira - 31/10)
+  // Independent Order #3 (BTS Pista Premium Meia - 30/10)
   const [order3, setOrder3] = useState<OrderItem>(() => {
     if (urlOrderInfo && urlOrderInfo.slot === '3') {
       try {
@@ -454,7 +454,7 @@ export default function App() {
     return INITIAL_ORDER_3;
   });
 
-  // Independent Order #4 (BTS Arquibancada Inteira - 01/11)
+  // Independent Order #4 (BTS Cadeira Superior Inteira - 01/11)
   const [order4, setOrder4] = useState<OrderItem>(() => {
     if (urlOrderInfo && urlOrderInfo.slot === '4') {
       try {

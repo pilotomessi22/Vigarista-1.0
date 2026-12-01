@@ -200,29 +200,29 @@ export const TicketSlider: React.FC<TicketSliderProps> = ({
       if (onUpdateTicket) onUpdateTicket(currentTicket.id, { categoryBanner: trimmed });
     } else if (field === 'sector') {
       const isInteira = /inteira/i.test(currentTicket.category || '') || /inteira/i.test(currentTicket.taxaText || '');
-      let autoTaxa = isInteira ? 'INTEIRA: Inteira - R$ 1.250' : 'ESTUDA: Meia-Entrada - R$ 625';
+      let autoTaxa = isInteira ? 'INTEIRA: Inteira - R$ 390,00' : 'ESTUDA: Meia-Entrada - R$ 195,00';
       let autoSection = trimmed.toUpperCase();
       let autoRow = 'Não numerado';
       let autoSeat = currentTicket.seat || '-';
 
-      if (/arquibancada/i.test(trimmed)) {
-        autoTaxa = isInteira ? 'INTEIRA: Inteira - R$ 680' : 'ESTUDA: Meia-Entrada - R$ 340';
-        autoSection = 'ARQUIBANCADA';
+      if (/pista\s*premium/i.test(trimmed)) {
+        autoTaxa = isInteira ? 'INTEIRA: Inteira - R$ 690,00' : 'ESTUDA: Meia-Entrada - R$ 345,00';
+        autoSection = 'PISTA PREMIUM';
         autoRow = 'Não numerado';
         autoSeat = '-';
-      } else if (/superior/i.test(trimmed)) {
-        autoTaxa = isInteira ? 'INTEIRA: Inteira - R$ 980' : 'ESTUDA: Meia-Entrada - R$ 490';
-        autoSection = 'CADEIRA SUPERIOR';
-        autoRow = 'Não numerado';
-      } else if (/inferior/i.test(trimmed)) {
-        autoTaxa = isInteira ? 'INTEIRA: Inteira - R$ 1.080' : 'ESTUDA: Meia-Entrada - R$ 540';
-        autoSection = 'CADEIRA INFERIOR';
-        autoRow = 'Não numerado';
       } else if (/pista/i.test(trimmed)) {
-        autoTaxa = isInteira ? 'INTEIRA: Inteira - R$ 1.250' : 'ESTUDA: Meia-Entrada - R$ 625';
+        autoTaxa = isInteira ? 'INTEIRA: Inteira - R$ 390,00' : 'ESTUDA: Meia-Entrada - R$ 195,00';
         autoSection = 'PISTA';
         autoRow = 'Não numerado';
         autoSeat = '-';
+      } else if (/superior/i.test(trimmed)) {
+        autoTaxa = isInteira ? 'INTEIRA: Inteira - R$ 350,00' : 'ESTUDA: Meia-Entrada - R$ 365,00';
+        autoSection = 'CADEIRA SUPERIOR';
+        autoRow = 'Não numerado';
+      } else if (/inferior/i.test(trimmed)) {
+        autoTaxa = isInteira ? 'INTEIRA: Inteira - R$ 590,00' : 'ESTUDA: Meia-Entrada - R$ 295,00';
+        autoSection = 'CADEIRA INFERIOR';
+        autoRow = 'Não numerado';
       }
 
       if (onUpdateTicket) {
@@ -294,7 +294,7 @@ export const TicketSlider: React.FC<TicketSliderProps> = ({
   const displaySector = currentTicket.sector || 'Cadeira Superior';
   const displayTitular = currentTicket.titularName || 'Fernanda Lucena';
   const displayTitularCpf = currentTicket.titularCpf || '662.266.173-14';
-  const displayTaxa = currentTicket.taxaText || 'ESTUDA: Meia-Entrada - R$ 490';
+  const displayTaxa = currentTicket.taxaText || 'ESTUDA: Meia-Entrada - R$ 365,00';
   const displaySection = currentTicket.section || 'CADEIRA SUPERIOR';
   const displayRow = currentTicket.row || 'Não numerado';
   const displayOpening = currentTicket.openingTime || '16:00';
@@ -309,47 +309,11 @@ export const TicketSlider: React.FC<TicketSliderProps> = ({
   const handleQrClick = () => {
     const presets = [
       {
-        sector: 'Pista',
-        section: 'PISTA',
-        category: 'Meia-Entrada',
-        categoryBanner: 'MEIA-ENTRADA',
-        taxaText: 'ESTUDA: Meia-Entrada - R$ 625',
-        row: 'Não numerado',
-        seat: '-',
-      },
-      {
-        sector: 'Pista',
-        section: 'PISTA',
-        category: 'Inteira',
-        categoryBanner: 'INTEIRA',
-        taxaText: 'INTEIRA: Inteira - R$ 1.250',
-        row: 'Não numerado',
-        seat: '-',
-      },
-      {
-        sector: 'Arquibancada',
-        section: 'ARQUIBANCADA',
-        category: 'Meia-Entrada',
-        categoryBanner: 'MEIA-ENTRADA',
-        taxaText: 'ESTUDA: Meia-Entrada - R$ 340',
-        row: 'Não numerado',
-        seat: '-',
-      },
-      {
-        sector: 'Arquibancada',
-        section: 'ARQUIBANCADA',
-        category: 'Inteira',
-        categoryBanner: 'INTEIRA',
-        taxaText: 'INTEIRA: Inteira - R$ 680',
-        row: 'Não numerado',
-        seat: '-',
-      },
-      {
         sector: 'Cadeira Superior',
         section: 'CADEIRA SUPERIOR',
         category: 'Meia-Entrada',
         categoryBanner: 'MEIA-ENTRADA',
-        taxaText: 'ESTUDA: Meia-Entrada - R$ 490',
+        taxaText: 'ESTUDA: Meia-Entrada - R$ 365,00',
         row: 'Não numerado',
         seat: '-',
       },
@@ -358,7 +322,25 @@ export const TicketSlider: React.FC<TicketSliderProps> = ({
         section: 'CADEIRA SUPERIOR',
         category: 'Inteira',
         categoryBanner: 'INTEIRA',
-        taxaText: 'INTEIRA: Inteira - R$ 980',
+        taxaText: 'INTEIRA: Inteira - R$ 350,00',
+        row: 'Não numerado',
+        seat: '-',
+      },
+      {
+        sector: 'Pista',
+        section: 'PISTA',
+        category: 'Meia-Entrada',
+        categoryBanner: 'MEIA-ENTRADA',
+        taxaText: 'ESTUDA: Meia-Entrada - R$ 195,00',
+        row: 'Não numerado',
+        seat: '-',
+      },
+      {
+        sector: 'Pista',
+        section: 'PISTA',
+        category: 'Inteira',
+        categoryBanner: 'INTEIRA',
+        taxaText: 'INTEIRA: Inteira - R$ 390,00',
         row: 'Não numerado',
         seat: '-',
       },
@@ -367,7 +349,7 @@ export const TicketSlider: React.FC<TicketSliderProps> = ({
         section: 'CADEIRA INFERIOR',
         category: 'Meia-Entrada',
         categoryBanner: 'MEIA-ENTRADA',
-        taxaText: 'ESTUDA: Meia-Entrada - R$ 540',
+        taxaText: 'ESTUDA: Meia-Entrada - R$ 295,00',
         row: 'Não numerado',
         seat: '-',
       },
@@ -376,7 +358,25 @@ export const TicketSlider: React.FC<TicketSliderProps> = ({
         section: 'CADEIRA INFERIOR',
         category: 'Inteira',
         categoryBanner: 'INTEIRA',
-        taxaText: 'INTEIRA: Inteira - R$ 1.080',
+        taxaText: 'INTEIRA: Inteira - R$ 590,00',
+        row: 'Não numerado',
+        seat: '-',
+      },
+      {
+        sector: 'Pista Premium',
+        section: 'PISTA PREMIUM',
+        category: 'Meia-Entrada',
+        categoryBanner: 'MEIA-ENTRADA',
+        taxaText: 'ESTUDA: Meia-Entrada - R$ 345,00',
+        row: 'Não numerado',
+        seat: '-',
+      },
+      {
+        sector: 'Pista Premium',
+        section: 'PISTA PREMIUM',
+        category: 'Inteira',
+        categoryBanner: 'INTEIRA',
+        taxaText: 'INTEIRA: Inteira - R$ 690,00',
         row: 'Não numerado',
         seat: '-',
       },
@@ -388,7 +388,7 @@ export const TicketSlider: React.FC<TicketSliderProps> = ({
       /inteira/i.test(currentTicket.taxaText || '');
 
     let curIdx = presets.findIndex((p) => {
-      const matchSector = curSector.includes(p.sector.toLowerCase());
+      const matchSector = curSector.trim() === p.sector.toLowerCase();
       const matchType = isCurInteira
         ? p.category === 'Inteira'
         : p.category === 'Meia-Entrada';
@@ -766,7 +766,7 @@ export const TicketSlider: React.FC<TicketSliderProps> = ({
           {/* ========================================================
               CARD 2: Details Card matching IMG_9243.jpeg
               - TITULAR: Fernanda Lucena / 662.266.173-14 + Pencil Icon
-              - TAXA: ESTUDA: Meia-Entrada - R$ 490
+              - TAXA: ESTUDA: Meia-Entrada - R$ 365,00
               - SEÇÃO: CADEIRA SUPERIOR | FILEIRA: Não numerado
               - ABERTURA: 16:00 | INÍCIO: 20:00
               ======================================================== */}

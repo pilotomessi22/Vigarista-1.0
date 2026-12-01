@@ -15,7 +15,7 @@ export const BuyTicketModal: React.FC<BuyTicketModalProps> = ({
 }) => {
   if (!event) return null;
 
-  const [selectedSector, setSelectedSector] = useState<'Pista' | 'Arquibancada' | 'Cadeira Superior' | 'Cadeira Inferior'>('Pista');
+  const [selectedSector, setSelectedSector] = useState<'Cadeira Superior' | 'Pista' | 'Cadeira Inferior' | 'Pista Premium'>('Pista');
   const [ticketType, setTicketType] = useState<'meia' | 'inteira'>('meia');
   const [buyerName, setBuyerName] = useState('Agatha Marins');
   const [buyerCpf, setBuyerCpf] = useState('156.822.087-14');
@@ -23,10 +23,10 @@ export const BuyTicketModal: React.FC<BuyTicketModalProps> = ({
   const [step, setStep] = useState<'selection' | 'pix-payment'>('selection');
 
   const sectorPriceMap = {
-    Pista: { meia: 625, inteira: 1250 },
-    Arquibancada: { meia: 340, inteira: 680 },
-    'Cadeira Superior': { meia: 490, inteira: 980 },
-    'Cadeira Inferior': { meia: 540, inteira: 1080 },
+    'Cadeira Superior': { meia: 365, inteira: 350 },
+    Pista: { meia: 195, inteira: 390 },
+    'Cadeira Inferior': { meia: 295, inteira: 590 },
+    'Pista Premium': { meia: 345, inteira: 690 },
   };
 
   const ticketPrice = sectorPriceMap[selectedSector][ticketType];
@@ -96,7 +96,7 @@ export const BuyTicketModal: React.FC<BuyTicketModalProps> = ({
                   1. Selecione o Setor
                 </label>
                 <div className="grid grid-cols-2 gap-2 mb-3">
-                  {(['Pista', 'Arquibancada', 'Cadeira Superior', 'Cadeira Inferior'] as const).map((sec) => (
+                  {(['Cadeira Superior', 'Pista', 'Cadeira Inferior', 'Pista Premium'] as const).map((sec) => (
                     <button
                       key={sec}
                       type="button"
@@ -112,7 +112,7 @@ export const BuyTicketModal: React.FC<BuyTicketModalProps> = ({
                         {selectedSector === sec && <Check className="w-3.5 h-3.5" />}
                       </div>
                       <span className="text-[11px] font-normal text-gray-500 block mt-0.5">
-                        A partir de R$ {sectorPriceMap[sec].meia.toFixed(2).replace('.', ',')}
+                        A partir de R$ {Math.min(sectorPriceMap[sec].meia, sectorPriceMap[sec].inteira).toFixed(2).replace('.', ',')}
                       </span>
                     </button>
                   ))}

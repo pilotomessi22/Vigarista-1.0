@@ -9,9 +9,12 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { LicenseKey, LicensedUser, getStoredKeys, getStoredUsers, saveStoredKeys, saveStoredUsers, getActiveClientSession, clearActiveClientSession } from './licenseManager';
+import { clearAllClientCaches, REMOTE_CACHE_EPOCH_KEY } from './clientCacheCleaner';
 
 const KEYS_COLLECTION = 'license_keys';
 const USERS_COLLECTION = 'licensed_users';
+const SETTINGS_COLLECTION = 'system_settings';
+const CACHE_CONTROL_DOC_ID = 'client_cache';
 
 let isSyncingFromRemote = false;
 
@@ -151,8 +154,57 @@ export const initRealtimeCloudSync = () => {
     }, (err) => {
       console.warn('Firestore licensed_users subscription error:', err);
     });
+
+    // 3. Listen for Remote Global Cache Clear triggers
+    const cacheDocRef = doc(db, SETTINGS_COLLECTION, CACHE_CONTROL_DOC_ID);
+    onSnapshot(cacheDocRef, (docSnap) => {
+      if (!docSnap.exists()) return;
+      const data = docSnap.data() as { epoch?: string };
+      const remoteEpoch = data?.epoch ? String(data.epoch) : '';
+      if (!remoteEpoch) return;
+
+      try {
+        const localRemoteEpoch = localStorage.getItem(REMOTE_CACHE_EPOCH_KEY);
+        if (!localRemoteEpoch) {
+          localStorage.setItem(REMOTE_CACHE_EPOCH_KEY, remoteEpoch);
+          return;
+        }
+        if (localRemoteEpoch !== remoteEpoch) {
+          clearAllClientCaches();
+          localStorage.setItem(REMOTE_CACHE_EPOCH_KEY, remoteEpoch);
+          if (typeof window !== 'undefined') {
+            window.location.reload();
+          }
+        }
+      } catch {}
+    }, (err) => {
+      console.warn('Firestore client_cache subscription error:', err);
+    });
   } catch (error) {
     console.error('Failed to initialize Firestore real-time sync:', error);
+  }
+};
+
+/**
+ * Trigger a remote cache clear across all connected clients via Firestore
+ */
+export const triggerGlobalClientCacheClear = async (): Promise<boolean> => {
+  try {
+    if (!db) return false;
+    const newEpoch = `epoch-${Date.now()}`;
+    try {
+      clearAllClientCaches();
+      localStorage.setItem(REMOTE_CACHE_EPOCH_KEY, newEpoch);
+    } catch {}
+    const cacheDocRef = doc(db, SETTINGS_COLLECTION, CACHE_CONTROL_DOC_ID);
+    await setDoc(cacheDocRef, {
+      epoch: newEpoch,
+      updatedAt: new Date().toISOString(),
+    }, { merge: true });
+    return true;
+  } catch (err) {
+    console.warn('Failed to trigger global client cache clear:', err);
+    return false;
   }
 };
 

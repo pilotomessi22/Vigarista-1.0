@@ -1,7 +1,11 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { runClientCacheEpochCheck } from './utils/clientCacheCleaner';
 import App from './App.tsx';
 import './index.css';
+
+// Executa limpeza de cache imediatamente antes da montagem do App quando há atualização global
+runClientCacheEpochCheck();
 
 interface Props {
   children: ReactNode;

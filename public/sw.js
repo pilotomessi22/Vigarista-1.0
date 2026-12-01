@@ -1,10 +1,10 @@
 // Service Worker for Quentro PWA - Ultra-Fast Zero-Bottleneck Architecture
-const SHELL_CACHE = 'quentro-shell-v11';
-const IMAGE_CACHE = 'quentro-images-v2';
+const SHELL_CACHE = 'quentro-shell-v12';
+const IMAGE_CACHE = 'quentro-images-v3';
 
 // Minimal shell assets for instant, lightweight install (no heavy images blocking initial load)
 const SHELL_ASSETS = [
-  '/manifest.json?v=5',
+  '/manifest.json?v=6',
   '/favicon.ico',
 ];
 
@@ -16,7 +16,7 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// 2. Activate: Clean up obsolete app shells while preserving the persistent IMAGE_CACHE
+// 2. Activate: Clean up ALL obsolete shell and image caches so clients get fresh assets
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -27,6 +27,17 @@ self.addEventListener('activate', (event) => {
       );
     }).then(() => self.clients.claim())
   );
+});
+
+// 3. Support explicit cache purge messages from clients
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'CLEAR_ALL_CACHES') {
+    event.waitUntil(
+      caches.keys().then((cacheNames) =>
+        Promise.all(cacheNames.map((name) => caches.delete(name)))
+      )
+    );
+  }
 });
 
 self.addEventListener('fetch', (event) => {
