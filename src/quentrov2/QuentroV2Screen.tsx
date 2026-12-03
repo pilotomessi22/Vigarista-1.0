@@ -257,6 +257,121 @@ export function QuentroV2Screen({ onClose, initialEventId, className = '' }: Que
     });
   };
 
+  const isLegacyPastEvent = (e: ConcertEvent) => {
+    if (e.id.startsWith('custom-evt-')) return false;
+    return (
+      e.id === 'bts-arirang-28' ||
+      e.dayNumber === '28' ||
+      Boolean(e.shortDate?.startsWith('28/10')) ||
+      e.id === 'bts-arirang-30' ||
+      e.dayNumber === '30' ||
+      Boolean(e.shortDate?.startsWith('30/10'))
+    );
+  };
+
+  const upcomingEvents = events.filter((e) => !isLegacyPastEvent(e));
+
+  const handleAddUpcomingEvent = (config?: {
+    title?: string;
+    venue?: string;
+    dateFormatted?: string;
+    monthYear?: string;
+    ticketCount?: number;
+    sector?: string;
+    category?: 'Meia-Entrada' | 'Inteira';
+    coverImage?: string;
+  }) => {
+    const templateEvt = upcomingEvents[0] || initialEvents[2];
+    const nowId = `custom-evt-${Date.now()}`;
+    const title = config?.title?.trim() || templateEvt.title || 'Sandy e Junior | São Paulo';
+    const venue = config?.venue?.trim() || templateEvt.venue || 'Nubank Parque';
+    const dateFormatted = config?.dateFormatted?.trim() || templateEvt.dateFormatted || 'Sábado 3 19:30hs';
+    const monthYear = config?.monthYear?.trim() || templateEvt.monthYear || 'Julho 2027';
+    const ticketCount = Math.min(12, Math.max(1, config?.ticketCount ?? 4));
+    const sector = config?.sector || 'Cadeira Inferior';
+    const category = config?.category || 'Meia-Entrada';
+    const coverImage = config?.coverImage || templateEvt.coverImage || '/sandyjunior-poster.png';
+
+    const parts = dateFormatted.split(/\s+/);
+    const dayOfWeek = parts[0] || 'Sábado';
+    const dayNumber = parts[1] && /^\d+$/.test(parts[1]) ? parts[1] : '3';
+    const timeMatch = dateFormatted.match(/\d{1,2}:\d{2}/);
+    const startTime = timeMatch ? timeMatch[0] : '19:30';
+
+    const priceBySector: Record<string, { meia: string; inteira: string }> = {
+      'Cadeira Superior': { meia: '365,00', inteira: '350,00' },
+      Pista: { meia: '195,00', inteira: '390,00' },
+      'Cadeira Inferior': { meia: '295,00', inteira: '590,00' },
+      'Pista Premium': { meia: '345,00', inteira: '690,00' },
+    };
+    const sectorPrices = priceBySector[sector] || priceBySector['Cadeira Inferior'];
+    const isInteira = category === 'Inteira';
+    const taxaText = isInteira
+      ? `INTEIRA: Inteira - R$ ${sectorPrices.inteira}`
+      : `ESTUDA: Meia-Entrada - R$ ${sectorPrices.meia}`;
+
+    const generatedTickets: Ticket[] = Array.from({ length: ticketCount }, (_, idx) => ({
+      id: `tkt-${nowId}-${idx + 1}`,
+      eventId: nowId,
+      category,
+      categoryBanner: isInteira ? 'INTEIRA' : 'MEIA-ENTRADA',
+      sector,
+      section: sector.toUpperCase(),
+      row: 'Não numerado',
+      seat: '-',
+      gate: 'Portão 1',
+      titularName: userProfile.name || 'Kiara Feitosa',
+      taxaText,
+      dateText: `${dayOfWeek} ${templateEvt.shortDate || '03/07/2027'}`,
+      openingTime: '16:30',
+      startTime,
+      qrData: `QTR-${nowId.toUpperCase()}-${idx + 1}`,
+    }));
+
+    const newEvent: ConcertEvent = {
+      id: nowId,
+      title,
+      venue,
+      city: templateEvt.city || 'São Paulo, SP',
+      dateFormatted,
+      shortDate: templateEvt.shortDate || '03/07/2027',
+      headerSubtitle: `${templateEvt.shortDate || '03/07/2027'} - ${venue}`,
+      dayOfWeek,
+      dayNumber,
+      monthYear,
+      fullDate: `${dateFormatted} · ${venue}`,
+      coverImage,
+      status: 'upcoming',
+      tickets: generatedTickets,
+    };
+
+    setEvents((prevEvents) => {
+      const next = [...prevEvents, newEvent];
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch (err) {
+        console.error(err);
+      }
+      return next;
+    });
+  };
+
+  const handleRemoveUpcomingEvent = (eventId: string) => {
+    setEvents((prevEvents) => {
+      const next = prevEvents.filter((evt) => evt.id !== eventId);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch (err) {
+        console.error(err);
+      }
+      return next;
+    });
+    if (selectedEventId === eventId) {
+      const fallback = events.find((evt) => evt.id !== eventId);
+      if (fallback) setSelectedEventId(fallback.id);
+    }
+  };
+
   const handleUpdateTicketCount = (eventId: string, newCount: number) => {
     if (newCount < 1 || newCount > 10) return;
     setEvents((prevEvents) => {
@@ -485,6 +600,9 @@ export function QuentroV2Screen({ onClose, initialEventId, className = '' }: Que
                 onBack={() => setActiveScreen('home')}
                 onUpdateProfile={handleUpdateProfile}
                 onOpenHelp={() => setShowHelpModal(true)}
+                upcomingEvents={upcomingEvents}
+                onAddUpcomingEvent={handleAddUpcomingEvent}
+                onRemoveUpcomingEvent={handleRemoveUpcomingEvent}
                 appScale={appScale}
                 onChangeAppScale={setAppScale}
                 onOpenAddToHome={() => setShowAddToHomeModal(true)}

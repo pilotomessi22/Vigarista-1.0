@@ -82,10 +82,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   };
 
   const isOct28Event = (e: ConcertEvent) =>
-    e.id === 'bts-arirang-28' || e.dayNumber === '28' || Boolean(e.shortDate?.startsWith('28/10'));
+    !e.id.startsWith('custom-evt-') &&
+    (e.id === 'bts-arirang-28' || e.dayNumber === '28' || Boolean(e.shortDate?.startsWith('28/10')));
 
   const isOct30Event = (e: ConcertEvent) =>
-    e.id === 'bts-arirang-30' || e.dayNumber === '30' || Boolean(e.shortDate?.startsWith('30/10'));
+    !e.id.startsWith('custom-evt-') &&
+    (e.id === 'bts-arirang-30' || e.dayNumber === '30' || Boolean(e.shortDate?.startsWith('30/10')));
 
   const isPastEvent = (e: ConcertEvent) => isOct28Event(e) || isOct30Event(e);
 

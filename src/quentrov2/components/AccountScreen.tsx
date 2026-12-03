@@ -1,16 +1,33 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ChevronLeft,
   X,
+  Plus,
+  Trash2,
+  ImagePlus,
+  HelpCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { UserProfile } from '../types';
+import { ConcertEvent, UserProfile } from '../types';
 
 interface AccountScreenProps {
   userProfile: UserProfile;
   onBack: () => void;
   onUpdateProfile: (updated: Partial<UserProfile>) => void;
   onOpenHelp: () => void;
+  upcomingEvents?: ConcertEvent[];
+  onAddUpcomingEvent?: (config?: {
+    title?: string;
+    venue?: string;
+    dateFormatted?: string;
+    monthYear?: string;
+    ticketCount?: number;
+    sector?: string;
+    category?: 'Meia-Entrada' | 'Inteira';
+    coverImage?: string;
+  }) => void;
+  onRemoveUpcomingEvent?: (eventId: string) => void;
   appScale?: number;
   onChangeAppScale?: (scale: number) => void;
   onOpenAddToHome?: () => void;
@@ -23,6 +40,9 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
   onBack,
   onUpdateProfile,
   onOpenHelp,
+  upcomingEvents = [],
+  onAddUpcomingEvent,
+  onRemoveUpcomingEvent,
 }) => {
   const [activeTab, setActiveTab] = useState<'quentroId' | 'configuracoes'>('configuracoes');
   
@@ -33,6 +53,60 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
   const [showPinModal, setShowPinModal] = useState(false);
   const [newPin, setNewPin] = useState(userProfile.pinCode || '1234');
   const [progressPercent, setProgressPercent] = useState(62);
+
+  // Discreet Próximos Card Manager Menu (opened via "Precisa de Ajuda?")
+  const [showCardsMenu, setShowCardsMenu] = useState(false);
+  const [cardsMenuTab, setCardsMenuTab] = useState<'add' | 'remove'>('add');
+  const [newCardTitle, setNewCardTitle] = useState('Sandy e Junior | São Paulo');
+  const [newCardVenue, setNewCardVenue] = useState('Nubank Parque');
+  const [newCardDate, setNewCardDate] = useState('Sábado 3 19:30hs');
+  const [newCardMonthYear, setNewCardMonthYear] = useState('Julho 2027');
+  const [newCardCount, setNewCardCount] = useState(4);
+  const [newCardSector, setNewCardSector] = useState('Cadeira Inferior');
+  const [newCardCategory, setNewCardCategory] = useState<'Meia-Entrada' | 'Inteira'>('Meia-Entrada');
+  const [newCardCover, setNewCardCover] = useState('/sandyjunior-poster.png');
+  const [menuToast, setMenuToast] = useState<string | null>(null);
+  const coverUploadRef = useRef<HTMLInputElement>(null);
+
+  const showQuickToast = (msg: string) => {
+    setMenuToast(msg);
+    setTimeout(() => setMenuToast(null), 2200);
+  };
+
+  const handleCoverFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setNewCardCover(reader.result);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+    if (e.target) e.target.value = '';
+  };
+
+  const handleConfirmAddCard = () => {
+    if (!onAddUpcomingEvent) return;
+    onAddUpcomingEvent({
+      title: newCardTitle,
+      venue: newCardVenue,
+      dateFormatted: newCardDate,
+      monthYear: newCardMonthYear,
+      ticketCount: newCardCount,
+      sector: newCardSector,
+      category: newCardCategory,
+      coverImage: newCardCover,
+    });
+    showQuickToast('Ingresso adicionado em Próximos!');
+  };
+
+  const handleConfirmRemoveCard = (eventId: string) => {
+    if (!onRemoveUpcomingEvent) return;
+    onRemoveUpcomingEvent(eventId);
+    showQuickToast('Ingresso removido de Próximos!');
+  };
 
   // Sync temp values whenever userProfile changes or modal opens
   useEffect(() => {
@@ -363,11 +437,12 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
               </div>
             </div>
 
-            {/* "Precisa de Ajuda?" Button - Matches background & border of cards */}
+            {/* "Precisa de Ajuda?" Button - Opens discreet add/remove upcoming cards menu */}
             <div className="mt-6">
               <button
                 id="btn-account-help"
-                onClick={onOpenHelp}
+                type="button"
+                onClick={() => setShowCardsMenu(true)}
                 className="w-full py-4 px-4 rounded-[14px] bg-[#182024] border border-[#232D33] text-[#00D2B4] font-normal text-[14px] text-center hover:bg-[#1D272C] transition-all cursor-pointer active:scale-[0.99] select-none shadow-sm"
               >
                 Precisa de Ajuda?
@@ -462,6 +537,302 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
                 className="flex-1 py-2.5 rounded-xl text-xs font-medium text-[#0A1A18] bg-[#00D2B4] hover:bg-[#00BF9F] disabled:opacity-50 cursor-pointer shadow"
               >
                 Ativar PIN
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Discreet Menu for Adding & Removing Cards on Próximos */}
+      {showCardsMenu && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setShowCardsMenu(false)}
+        >
+          <div
+            className="bg-[#182024] border border-[#232D33] rounded-t-[24px] sm:rounded-2xl w-full max-w-md max-h-[88vh] flex flex-col text-white shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Drag Handle on mobile */}
+            <div className="w-10 h-1 bg-[#2E3A42] rounded-full mx-auto mt-2.5 sm:hidden" />
+
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#232D33]">
+              <div className="text-left">
+                <h3 className="text-[15.5px] font-medium text-white tracking-tight">
+                  Gerenciar Ingressos (Próximos)
+                </h3>
+                <p className="text-[11.5px] text-[#7D8D9A]">
+                  Adicione ou remova cards da tela inicial
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCardsMenu(false)}
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 cursor-pointer"
+                aria-label="Fechar"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Toast feedback inside menu */}
+            {menuToast && (
+              <div className="mx-5 mt-3 px-3 py-2 rounded-xl bg-[#00D2B4]/15 border border-[#00D2B4]/35 text-[#00D2B4] text-xs font-medium flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{menuToast}</span>
+              </div>
+            )}
+
+            {/* Mode Switcher Tabs: Adicionar / Remover */}
+            <div className="px-5 pt-3.5">
+              <div className="bg-[#121719] p-1 rounded-[12px] flex items-center border border-[#232D33]">
+                <button
+                  id="tab-cards-menu-add"
+                  type="button"
+                  onClick={() => setCardsMenuTab('add')}
+                  className={`flex-1 py-2 rounded-[9px] text-[13px] font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    cardsMenuTab === 'add'
+                      ? 'bg-[#00D2B4] text-[#0A1A18]'
+                      : 'text-[#8E9CA8] hover:text-white'
+                  }`}
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Adicionar</span>
+                </button>
+                <button
+                  id="tab-cards-menu-remove"
+                  type="button"
+                  onClick={() => setCardsMenuTab('remove')}
+                  className={`flex-1 py-2 rounded-[9px] text-[13px] font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    cardsMenuTab === 'remove'
+                      ? 'bg-red-500/90 text-white'
+                      : 'text-[#8E9CA8] hover:text-white'
+                  }`}
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Remover ({upcomingEvents.length})</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Body */}
+            <div className="p-5 overflow-y-auto space-y-3.5 flex-1">
+              {cardsMenuTab === 'add' ? (
+                <div className="space-y-3 text-left">
+                  <input
+                    ref={coverUploadRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleCoverFileChange}
+                  />
+
+                  {/* Photo preview & change */}
+                  <div className="flex items-center gap-3 bg-[#121719] p-3 rounded-xl border border-[#232D33]">
+                    <img
+                      src={newCardCover}
+                      alt="Capa do ingresso"
+                      className="w-14 h-14 rounded-lg object-contain bg-black shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-white truncate">Foto do Card</p>
+                      <p className="text-[11px] text-[#7D8D9A] truncate">
+                        Toque para escolher outra imagem
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => coverUploadRef.current?.click()}
+                      className="px-3 py-2 min-h-[40px] rounded-xl bg-[#242D32] hover:bg-[#2B373E] text-xs font-medium text-[#00D2B4] flex items-center gap-1.5 shrink-0 cursor-pointer"
+                    >
+                      <ImagePlus className="w-4 h-4" />
+                      <span>Foto</span>
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] text-[#8E9CA8] mb-1">
+                      Nome do Evento
+                    </label>
+                    <input
+                      type="text"
+                      value={newCardTitle}
+                      onChange={(e) => setNewCardTitle(e.target.value)}
+                      placeholder="Ex: Sandy e Junior | São Paulo"
+                      className="w-full bg-[#121719] text-white px-3 py-2.5 rounded-xl border border-[#232D33] focus:outline-none focus:border-[#00D2B4] text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] text-[#8E9CA8] mb-1">
+                        Local
+                      </label>
+                      <input
+                        type="text"
+                        value={newCardVenue}
+                        onChange={(e) => setNewCardVenue(e.target.value)}
+                        placeholder="Nubank Parque"
+                        className="w-full bg-[#121719] text-white px-3 py-2.5 rounded-xl border border-[#232D33] focus:outline-none focus:border-[#00D2B4] text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-[#8E9CA8] mb-1">
+                        Mês e Ano
+                      </label>
+                      <input
+                        type="text"
+                        value={newCardMonthYear}
+                        onChange={(e) => setNewCardMonthYear(e.target.value)}
+                        placeholder="Julho 2027"
+                        className="w-full bg-[#121719] text-white px-3 py-2.5 rounded-xl border border-[#232D33] focus:outline-none focus:border-[#00D2B4] text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] text-[#8E9CA8] mb-1">
+                        Data no Card
+                      </label>
+                      <input
+                        type="text"
+                        value={newCardDate}
+                        onChange={(e) => setNewCardDate(e.target.value)}
+                        placeholder="Sábado 3 19:30hs"
+                        className="w-full bg-[#121719] text-white px-3 py-2.5 rounded-xl border border-[#232D33] focus:outline-none focus:border-[#00D2B4] text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-[#8E9CA8] mb-1">
+                        Qtd. de Ingressos
+                      </label>
+                      <div className="flex items-center justify-between bg-[#121719] border border-[#232D33] rounded-xl px-2 py-1">
+                        <button
+                          type="button"
+                          onClick={() => setNewCardCount((c) => Math.max(1, c - 1))}
+                          className="w-8 h-8 rounded-lg bg-[#242D32] hover:bg-[#2B373E] text-white font-bold flex items-center justify-center cursor-pointer"
+                        >
+                          -
+                        </button>
+                        <span className="text-xs font-semibold tabular-nums text-[#00D2B4]">
+                          {newCardCount}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setNewCardCount((c) => Math.min(12, c + 1))}
+                          className="w-8 h-8 rounded-lg bg-[#242D32] hover:bg-[#2B373E] text-white font-bold flex items-center justify-center cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] text-[#8E9CA8] mb-1">
+                        Setor
+                      </label>
+                      <select
+                        value={newCardSector}
+                        onChange={(e) => setNewCardSector(e.target.value)}
+                        className="w-full bg-[#121719] text-white px-2.5 py-2.5 rounded-xl border border-[#232D33] focus:outline-none focus:border-[#00D2B4] text-xs"
+                      >
+                        <option value="Cadeira Superior">Cadeira Superior</option>
+                        <option value="Pista">Pista</option>
+                        <option value="Cadeira Inferior">Cadeira Inferior</option>
+                        <option value="Pista Premium">Pista Premium</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-[#8E9CA8] mb-1">
+                        Modalidade
+                      </label>
+                      <select
+                        value={newCardCategory}
+                        onChange={(e) =>
+                          setNewCardCategory(e.target.value as 'Meia-Entrada' | 'Inteira')
+                        }
+                        className="w-full bg-[#121719] text-white px-2.5 py-2.5 rounded-xl border border-[#232D33] focus:outline-none focus:border-[#00D2B4] text-xs"
+                      >
+                        <option value="Meia-Entrada">Meia-Entrada</option>
+                        <option value="Inteira">Inteira</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <button
+                    id="btn-confirm-add-upcoming-card"
+                    type="button"
+                    onClick={handleConfirmAddCard}
+                    className="w-full min-h-[44px] py-3 rounded-xl bg-[#00D2B4] hover:bg-[#00BF9F] active:scale-[0.99] text-[#0A1A18] font-semibold text-[13.5px] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md"
+                  >
+                    <Plus className="w-4 h-4 stroke-[2.5]" />
+                    <span>Adicionar Card em Próximos</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2.5 text-left">
+                  {upcomingEvents.length === 0 ? (
+                    <div className="py-8 text-center text-xs text-[#7D8D9A]">
+                      Nenhum card na aba Próximos no momento.
+                    </div>
+                  ) : (
+                    upcomingEvents.map((evt) => (
+                      <div
+                        key={evt.id}
+                        className="flex items-center gap-3 bg-[#121719] border border-[#232D33] rounded-xl p-2.5"
+                      >
+                        <img
+                          src={evt.coverImage || '/sandyjunior-poster.png'}
+                          alt={evt.title}
+                          className="w-12 h-12 rounded-lg object-contain bg-black shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[13px] font-medium text-white truncate">
+                            {evt.title}
+                          </p>
+                          <p className="text-[11px] text-[#8E9CA8] truncate">
+                            {evt.tickets.length}{' '}
+                            {evt.tickets.length === 1 ? 'ingresso' : 'ingressos'} · {evt.venue}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleConfirmRemoveCard(evt.id)}
+                          className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-red-400 text-xs font-medium flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                          aria-label={`Remover ${evt.title}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          <span>Remover</span>
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-3 border-t border-[#232D33] flex items-center justify-between gap-2 bg-[#141A1D]">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCardsMenu(false);
+                  onOpenHelp();
+                }}
+                className="py-2 px-3 rounded-xl text-xs text-[#7D8D9A] hover:text-white flex items-center gap-1.5 cursor-pointer"
+              >
+                <HelpCircle className="w-3.5 h-3.5" />
+                <span>Central de Ajuda</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCardsMenu(false)}
+                className="py-2 px-4 rounded-xl bg-[#242D32] hover:bg-[#2C373E] text-xs font-medium text-white cursor-pointer"
+              >
+                Concluir
               </button>
             </div>
           </div>
