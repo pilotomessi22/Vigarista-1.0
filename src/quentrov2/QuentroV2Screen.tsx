@@ -37,8 +37,16 @@ export function QuentroV2Screen({ onClose, initialEventId, className = '' }: Que
         const parsed: ConcertEvent[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           const alreadyMigrated = localStorage.getItem(SANDY_MIGRATION_KEY) === 'true';
-          if (alreadyMigrated) {
-            return parsed.map((evt) =>
+          const sandyTemplate = initialEvents[0];
+          const nonBtsParsed = parsed.filter(
+            (evt) =>
+              evt.id !== 'bts-arirang-28' &&
+              evt.id !== 'bts-arirang-30' &&
+              !(evt.title || '').toUpperCase().includes('BTS')
+          );
+
+          if (alreadyMigrated && nonBtsParsed.length > 0) {
+            return nonBtsParsed.map((evt) =>
               evt.coverImage?.includes('sandyjunior-poster.webp') ||
               evt.coverImage?.includes('sandyjunior-poster.jpeg')
                 ? { ...evt, coverImage: '/sandyjunior-poster.png' }
@@ -46,59 +54,45 @@ export function QuentroV2Screen({ onClose, initialEventId, className = '' }: Que
             );
           }
 
-          const sandyTemplate = initialEvents[2];
-          const migrated = parsed.map((evt) => {
-            const hasOldCover =
-              !evt.coverImage ||
-              evt.coverImage.includes('sandyjunior-poster.webp') ||
-              evt.coverImage.includes('sandyjunior-poster.jpeg') ||
-              evt.coverImage.includes('djavan-poster') ||
-              evt.coverImage.includes('bts-card-oficial') ||
-              evt.coverImage.includes('bts-poster');
-
-            const isPast =
-              evt.id === 'bts-arirang-28' ||
-              evt.id === 'bts-arirang-30' ||
-              evt.dayNumber === '28' ||
-              evt.dayNumber === '30' ||
-              Boolean(evt.shortDate?.startsWith('28/10')) ||
-              Boolean(evt.shortDate?.startsWith('30/10'));
-
-            if (!isPast) {
-              const existingTickets = evt.tickets || [];
-              const baseTemplate = existingTickets[0] || sandyTemplate.tickets[0];
-              const nextTickets: Ticket[] = Array.from({ length: 4 }, (_, idx) => {
+          const sourceList = nonBtsParsed.length > 0 ? nonBtsParsed : initialEvents;
+          const migrated = sourceList.map((evt) => {
+            const existingTickets = evt.tickets || [];
+            const baseTemplate = existingTickets[0] || sandyTemplate.tickets[0];
+            const nextTickets: Ticket[] = Array.from(
+              { length: existingTickets.length > 0 ? existingTickets.length : 4 },
+              (_, idx) => {
                 const existing = existingTickets[idx];
                 return {
                   ...(existing || baseTemplate),
                   id: existing?.id || `tkt-sj-${idx + 1}`,
                   eventId: evt.id,
-                  dateText: 'Sábado 03/07/2027',
-                  openingTime: '16:30',
-                  startTime: '19:30',
+                  dateText: existing?.dateText || 'Sábado 03/07/2027',
+                  openingTime: existing?.openingTime || '16:30',
+                  startTime: existing?.startTime || '19:30',
                 };
-              });
-
-              return {
-                ...evt,
-                title: 'Sandy e Junior | São Paulo',
-                venue: 'Nubank Parque',
-                city: 'São Paulo, SP',
-                dateFormatted: 'Sábado 3 19:30hs',
-                shortDate: '03/07/2027',
-                headerSubtitle: '03/07/2027 - Nubank Parque',
-                dayOfWeek: 'Sábado',
-                dayNumber: '3',
-                monthYear: 'Julho 2027',
-                fullDate: 'Sábado, 03/07/2027 · 19:30hs',
-                coverImage: '/sandyjunior-poster.png',
-                tickets: nextTickets,
-              };
-            }
+              }
+            );
 
             return {
               ...evt,
-              coverImage: hasOldCover ? '/sandyjunior-poster.png' : evt.coverImage,
+              title: evt.title || 'Sandy e Junior | São Paulo',
+              venue: evt.venue || 'Nubank Parque',
+              city: evt.city || 'São Paulo, SP',
+              dateFormatted: evt.dateFormatted || 'Sábado 3 19:30hs',
+              shortDate: evt.shortDate || '03/07/2027',
+              headerSubtitle: evt.headerSubtitle || '03/07/2027 - Nubank Parque',
+              dayOfWeek: evt.dayOfWeek || 'Sábado',
+              dayNumber: evt.dayNumber || '3',
+              monthYear: evt.monthYear || 'Julho 2027',
+              fullDate: evt.fullDate || 'Sábado, 03/07/2027 · 19:30hs',
+              coverImage:
+                !evt.coverImage ||
+                evt.coverImage.includes('sandyjunior-poster.webp') ||
+                evt.coverImage.includes('sandyjunior-poster.jpeg') ||
+                evt.coverImage.includes('djavan-poster')
+                  ? '/sandyjunior-poster.png'
+                  : evt.coverImage,
+              tickets: nextTickets,
             };
           });
 
@@ -269,7 +263,7 @@ export function QuentroV2Screen({ onClose, initialEventId, className = '' }: Que
     );
   };
 
-  const upcomingEvents = events.filter((e) => !isLegacyPastEvent(e));
+  const upcomingEvents = events;
 
   const handleAddUpcomingEvent = (config?: {
     title?: string;
@@ -281,7 +275,7 @@ export function QuentroV2Screen({ onClose, initialEventId, className = '' }: Que
     category?: 'Meia-Entrada' | 'Inteira';
     coverImage?: string;
   }) => {
-    const templateEvt = upcomingEvents[0] || initialEvents[2];
+    const templateEvt = upcomingEvents[0] || initialEvents[0];
     const nowId = `custom-evt-${Date.now()}`;
     const title = config?.title?.trim() || templateEvt.title || 'Sandy e Junior | São Paulo';
     const venue = config?.venue?.trim() || templateEvt.venue || 'Nubank Parque';

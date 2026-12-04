@@ -21,10 +21,10 @@ export const getDefaultConfig = (isCaosMode: boolean): HomeCustomConfig => ({
   slogan: 'FIQUE RICO OU MORRA TENTANDO $',
   centerSymbol: '7',
   buttons: {
-    slot1: { title: 'BTS', subtitle: 'PISTA', tag: 'Meia-Entrada • 31/10' },
-    slot2: { title: 'BTS', subtitle: 'ARQUIBANCADA', tag: 'Meia-Entrada • 01/11' },
-    slot3: { title: 'BTS', subtitle: 'PISTA (2 INGRESSOS)', tag: '2 Ingressos • 30/10' },
-    slot4: { title: 'BTS', subtitle: 'ARQ INTEIRA', tag: 'Inteira • 01/11' },
+    slot1: { title: 'SANDY & JUNIOR', subtitle: 'CADEIRA INFERIOR', tag: 'Inteira • 03/07' },
+    slot2: { title: 'SANDY & JUNIOR', subtitle: 'CADEIRA INFERIOR', tag: 'Meia-Entrada • 03/07' },
+    slot3: { title: 'SANDY & JUNIOR', subtitle: 'CADEIRA INF. (2 ING)', tag: '2 Ingressos • 03/07' },
+    slot4: { title: 'SANDY & JUNIOR', subtitle: 'PISTA PREMIUM', tag: 'Meia-Entrada • 03/07' },
   },
 });
 
@@ -116,27 +116,27 @@ export const ChefeLeadershipHome: React.FC<ChefeLeadershipHomeProps> = ({
   const posterButtons = [
     {
       slot: '1' as const,
-      labelTitle: config.buttons.slot1.title || 'BTS',
-      labelSub: config.buttons.slot1.subtitle || 'PISTA',
-      tag: config.buttons.slot1.tag || 'Meia-Entrada • 31/10',
+      labelTitle: config.buttons.slot1.title || 'SANDY & JUNIOR',
+      labelSub: config.buttons.slot1.subtitle || 'CADEIRA INFERIOR',
+      tag: config.buttons.slot1.tag || 'Inteira • 03/07',
     },
     {
       slot: '2' as const,
-      labelTitle: config.buttons.slot2.title || 'BTS',
-      labelSub: config.buttons.slot2.subtitle || 'ARQUIBANCADA',
-      tag: config.buttons.slot2.tag || 'Meia-Entrada • 01/11',
+      labelTitle: config.buttons.slot2.title || 'SANDY & JUNIOR',
+      labelSub: config.buttons.slot2.subtitle || 'CADEIRA INFERIOR',
+      tag: config.buttons.slot2.tag || 'Meia-Entrada • 03/07',
     },
     {
       slot: '3' as const,
-      labelTitle: config.buttons.slot3.title || 'BTS',
-      labelSub: config.buttons.slot3.subtitle || 'PISTA INTEIRA',
-      tag: config.buttons.slot3.tag || 'Inteira • 31/10',
+      labelTitle: config.buttons.slot3.title || 'SANDY & JUNIOR',
+      labelSub: config.buttons.slot3.subtitle || 'CADEIRA INF. (2 ING)',
+      tag: config.buttons.slot3.tag || '2 Ingressos • 03/07',
     },
     {
       slot: '4' as const,
-      labelTitle: config.buttons.slot4.title || 'BTS',
-      labelSub: config.buttons.slot4.subtitle || 'ARQ INTEIRA',
-      tag: config.buttons.slot4.tag || 'Inteira • 01/11',
+      labelTitle: config.buttons.slot4.title || 'SANDY & JUNIOR',
+      labelSub: config.buttons.slot4.subtitle || 'PISTA PREMIUM',
+      tag: config.buttons.slot4.tag || 'Meia-Entrada • 03/07',
     },
   ];
 
@@ -778,7 +778,7 @@ export const ChefeLeadershipHome: React.FC<ChefeLeadershipHomeProps> = ({
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className="block text-[10px] text-gray-400 font-medium mb-0.5">
-                            Título (Ex: BTS)
+                            Título (Ex: SANDY & JUNIOR)
                           </label>
                           <input
                             type="text"

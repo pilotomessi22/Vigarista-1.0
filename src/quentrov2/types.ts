@@ -24,7 +24,7 @@ export interface Ticket {
 
 export interface ConcertEvent {
   id: string;
-  title: string; // 'BTS WORLD TOUR ARIRANG'
+  title: string; // 'Sandy e Junior | São Paulo'
   venue: string; // 'MorumBis'
   city: string; // 'São Paulo, SP'
   dateFormatted: string; // 'Quarta-feira 28 20:00hs'

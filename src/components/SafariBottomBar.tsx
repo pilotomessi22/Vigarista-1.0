@@ -345,7 +345,7 @@ export const SafariBottomBar: React.FC<SafariBottomBarProps> = ({
               {onSwitchOrderSlot && (
                 <div className="flex flex-col w-full px-4 py-3 bg-blue-50/70 text-left space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="block text-[13px] font-bold text-[#1E4CD6]">Alternar Pôster BTS</span>
+                    <span className="block text-[13px] font-bold text-[#1E4CD6]">Alternar Ingresso Ticketmaster</span>
                     <span className="block text-[11px] text-gray-500">4 telas 100% independentes</span>
                   </div>
                   <div className="grid grid-cols-4 gap-1.5 w-full">

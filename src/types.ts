@@ -53,6 +53,7 @@ export interface OrderItem {
   status: 'Aprovado' | 'Pendente' | 'Cancelado' | string;
   orderDate: string;
   quentroEmail?: string;
+  quantity?: number;
   items?: OrderTicketItem[];
 }
 

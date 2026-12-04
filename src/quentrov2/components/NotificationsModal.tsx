@@ -29,7 +29,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({ onClose 
             <div>
               <span className="font-bold text-white block text-sm">Ingressos Prontos</span>
               <p className="text-zinc-400 mt-0.5 leading-relaxed">
-                Seus ingressos para o <strong>BTS WORLD TOUR ARIRANG</strong> no MorumBis já estão disponíveis e salvos no aplicativo.
+                Seus ingressos para <strong>Sandy e Junior | São Paulo</strong> no Nubank Parque já estão disponíveis e salvos no aplicativo.
               </p>
               <span className="text-[10px] text-zinc-500 mt-1 block">Hoje às 14:20</span>
             </div>
@@ -51,7 +51,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({ onClose 
             <div>
               <span className="font-bold text-white block text-sm">Informações do Estádio</span>
               <p className="text-zinc-400 mt-0.5 leading-relaxed">
-                Abertura dos portões prevista para as 16:00hs. Chegue com antecedência para evitar filas no MorumBis.
+                Abertura dos portões prevista para as 16:30hs. Chegue com antecedência para evitar filas no Nubank Parque.
               </p>
               <span className="text-[10px] text-zinc-500 mt-1 block">2 dias atrás</span>
             </div>

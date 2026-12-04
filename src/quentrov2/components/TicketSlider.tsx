@@ -287,23 +287,23 @@ export const TicketSlider: React.FC<TicketSliderProps> = ({
     }
   };
 
-  // Values matching IMG_9243.jpeg
-  const displayTitle = event.title || 'BTS WORLD TOUR ARIRANG';
-  const displaySubtitle = event.headerSubtitle || '28/10/26 - MorumBis';
-  const displayCategoryBanner = currentTicket.categoryBanner || 'MEIA-ENTRADA';
-  const displaySector = currentTicket.sector || 'Cadeira Superior';
-  const displayTitular = currentTicket.titularName || 'Fernanda Lucena';
+  // Values matching Sandy e Junior default ticket
+  const displayTitle = event.title || 'Sandy e Junior | São Paulo';
+  const displaySubtitle = event.headerSubtitle || '03/07/2027 - Nubank Parque';
+  const displayCategoryBanner = currentTicket.categoryBanner || 'INTEIRA';
+  const displaySector = currentTicket.sector || 'Cadeira Inferior';
+  const displayTitular = currentTicket.titularName || 'Kiara Feitosa';
   const displayTitularCpf = currentTicket.titularCpf || '662.266.173-14';
-  const displayTaxa = currentTicket.taxaText || 'ESTUDA: Meia-Entrada - R$ 365,00';
-  const displaySection = currentTicket.section || 'CADEIRA SUPERIOR';
+  const displayTaxa = currentTicket.taxaText || 'INTEIRA: Inteira - R$ 590,00';
+  const displaySection = currentTicket.section || 'CADEIRA INFERIOR';
   const displayRow = currentTicket.row || 'Não numerado';
-  const displayOpening = currentTicket.openingTime || '16:00';
-  const displayStart = currentTicket.startTime || '20:00';
+  const displayOpening = currentTicket.openingTime || '16:30';
+  const displayStart = currentTicket.startTime || '19:30';
   const displayHashtag = currentTicket.hashtagText || '#OAoVivoÉAgora';
 
   const qrValue =
     currentTicket.qrData ||
-    `https://app.quentro.com/t/${currentTicket.id || '28102026-bts-01'}`;
+    `https://app.quentro.com/t/${currentTicket.id || '03072027-sj-01'}`;
 
   // Discreet sector & price switcher when tapping directly on top of the QR code
   const handleQrClick = () => {

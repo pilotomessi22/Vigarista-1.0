@@ -31,6 +31,7 @@ interface OrderDetailsViewProps {
     fieldsToCopy: {
       attendeeName?: string;
       attendeeCpf?: string;
+      attendeeCategory?: string;
       sector?: string;
       quentroEmail?: string;
       eventName?: string;
@@ -63,25 +64,7 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
   const [showMoreInfo, setShowMoreInfo] = useState(true);
   const [showMoreFields, setShowMoreFields] = useState(false);
   const [saveNotification, setSaveNotification] = useState<string | null>(null);
-
-  // Modo Preguiça - Seleção Múltipla de Pôsteres via Checkboxes (padrão apenas o slot ativo para independência total)
-  const [batchTargetSlots, setBatchTargetSlots] = useState<Array<'1' | '2' | '3' | '4'>>([activeOrderSlot]);
-  const [showLazyModeModal, setShowLazyModeModal] = useState(false);
   const [autoLazyMode, setAutoLazyMode] = useState(false);
-  const [lazyCopyName, setLazyCopyName] = useState(true);
-  const [lazyCopyCpf, setLazyCopyCpf] = useState(true);
-  const [lazyCopySector, setLazyCopySector] = useState(false);
-  const [lazyCopyQuentroEmail, setLazyCopyQuentroEmail] = useState(true);
-  const [lazyCopyEventDetails, setLazyCopyEventDetails] = useState(false);
-  const [lazyCopyPrice, setLazyCopyPrice] = useState(false);
-  const [lazyCopyAll, setLazyCopyAll] = useState(false);
-  const [selectedLazySlots, setSelectedLazySlots] = useState<Array<'1' | '2' | '3' | '4'>>([activeOrderSlot]);
-
-  // Atualiza slots padrão ao alternar de pôster
-  useEffect(() => {
-    setBatchTargetSlots([activeOrderSlot]);
-    setSelectedLazySlots([activeOrderSlot]);
-  }, [activeOrderSlot]);
 
   const [moreInfoMap, setMoreInfoMap] = useState<Record<number, boolean>>({});
 
@@ -114,7 +97,7 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
     }
   }, [order, isEditing]);
 
-  // Save changes handler (with batch save support for selected posters)
+  // Save changes handler
   const handleSaveOrder = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     onUpdateOrder(formData);
@@ -126,32 +109,9 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
       console.error(err);
     }
 
-    if (batchTargetSlots.length > 1) {
-      if (onReplicateOrder) {
-        onReplicateOrder({ cloneAll: formData }, batchTargetSlots);
-      } else {
-        const slotsMap: Record<'1' | '2' | '3' | '4', string> = {
-          '1': 'tm_saved_order_details_1',
-          '2': 'tm_saved_order_details_2',
-          '3': 'tm_saved_order_details_3',
-          '4': 'tm_saved_order_details_4',
-        };
-        batchTargetSlots.forEach((slot) => {
-          try {
-            localStorage.setItem(slotsMap[slot], JSON.stringify(formData));
-            if (slot === '1') localStorage.setItem('tm_saved_order_details', JSON.stringify(formData));
-          } catch (err) {
-            console.error(err);
-          }
-        });
-      }
-      setSaveNotification(`⚡ Modo Preguiça em Lote: Dados salvos simultaneamente em ${batchTargetSlots.length} pôsteres!`);
-    } else {
-      setSaveNotification(`✅ Alterações salvas com sucesso no Pôster ${activeOrderSlot}!`);
-    }
-
+    setSaveNotification(`Alterações salvas no Ingresso 0${activeOrderSlot}!`);
     setIsEditing(false);
-    setTimeout(() => setSaveNotification(null), 3500);
+    setTimeout(() => setSaveNotification(null), 3200);
   };
 
   // Cancel edit handler
@@ -171,20 +131,23 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
     onUpdateOrder(defaultData);
     if (onResetOrder) onResetOrder();
     setIsEditing(false);
-    setSaveNotification('Dados originais restaurados com sucesso!');
+    setSaveNotification('Dados padrão de Sandy e Junior restaurados!');
     setTimeout(() => setSaveNotification(null), 3000);
   };
 
-  // Quick 1-click Modo Preguiça (Versão Anterior Rápida)
+  // Quick 1-click Modo Preguiça (Replicar para Todos os 4 Ingressos)
   const handleQuickReplicateAll = () => {
-    const currentAttendeeName = formData.attendeeName;
-    const currentAttendeeCpf = formData.attendeeCpf;
-    const currentSector = formData.sector;
+    const firstItem = formData.items && formData.items.length > 0 ? formData.items[0] : undefined;
+    const currentAttendeeName = firstItem?.attendeeName ?? formData.attendeeName;
+    const currentAttendeeCpf = firstItem?.attendeeCpf ?? formData.attendeeCpf;
+    const currentCategory = firstItem?.attendeeCategory ?? formData.attendeeCategory ?? '';
+    const currentSector = firstItem?.sector ?? formData.sector;
     const currentEmail = formData.quentroEmail;
 
     const fieldsToCopy = {
       attendeeName: currentAttendeeName,
       attendeeCpf: currentAttendeeCpf,
+      attendeeCategory: currentCategory,
       sector: currentSector,
       quentroEmail: currentEmail,
     };
@@ -212,6 +175,7 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
                 ...it,
                 attendeeName: currentAttendeeName,
                 attendeeCpf: currentAttendeeCpf,
+                attendeeCategory: currentCategory,
                 sector: currentSector,
               }));
             }
@@ -229,8 +193,8 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
       });
     }
 
-    setSaveNotification('⚡ Modo Preguiça Rápido: Nome, CPF e Dados replicados instantaneamente para todos os 4 Pôsteres!');
-    setTimeout(() => setSaveNotification(null), 4500);
+    setSaveNotification('Modo Preguiça: dados replicados para todos os 4 ingressos!');
+    setTimeout(() => setSaveNotification(null), 3500);
   };
 
   // Helper to sync changes immediately to parent and local storage
@@ -241,110 +205,110 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
     }
   };
 
-  // Synchronized field handlers (Instantly updates parent and storage)
-  const handleAttendeeNameChange = (val: string) => {
-    let updatedItems = formData.items;
-    if (formData.items && formData.items.length > 0) {
-      updatedItems = formData.items.map((it) => ({
-        ...it,
-        attendeeName: val,
-      }));
+  // Get editable ticket array safely preserving empty strings ("" is valid!)
+  const getEditableItems = (source: OrderItem = formData) => {
+    if (source.items && source.items.length > 0) {
+      return [...source.items];
     }
-    const updated = {
+    return [
+      {
+        attendeeName: source.attendeeName ?? '',
+        attendeeCpf: source.attendeeCpf ?? '',
+        sector: source.sector ?? 'Cadeira Inferior - Inteira',
+        ticketPrice: Number(source.ticketPrice) || 0,
+        attendeeCategory: source.attendeeCategory ?? '',
+      },
+    ];
+  };
+
+  // Adjust category automatically ONLY when switching from default Meia/Estudante <-> Inteira;
+  // NEVER overwrite an intentionally cleared ("") description!
+  const syncCategoryWithSectorIfDefault = (currentCategory: string, newSector: string): string => {
+    const trimmed = (currentCategory ?? '').trim();
+    if (trimmed === '') return '';
+    const isDefaultMeia = /^(meia-entrada|estudantes)/i.test(trimmed);
+    const isDefaultInteira = /^inteira$/i.test(trimmed);
+    if (/inteira/i.test(newSector) && isDefaultMeia) {
+      return 'Inteira';
+    }
+    if (/meia/i.test(newSector) && isDefaultInteira) {
+      return 'Meia-Entrada';
+    }
+    return currentCategory;
+  };
+
+  // Individual ticket item handlers (unified for 1 or N tickets)
+  const handleItemAttendeeNameChange = (index: number, val: string) => {
+    const baseItems = getEditableItems();
+    baseItems[index] = { ...baseItems[index], attendeeName: val };
+    const updated: OrderItem = {
       ...formData,
-      attendeeName: val,
-      items: updatedItems,
+      attendeeName: index === 0 ? val : formData.attendeeName,
+      items: baseItems.length > 1 ? baseItems : undefined,
     };
     syncOrderChanges(updated);
 
-    if (autoLazyMode && onReplicateOrder) {
+    if (autoLazyMode && index === 0 && onReplicateOrder) {
       onReplicateOrder({ attendeeName: val }, ['1', '2', '3', '4']);
     }
   };
 
-  const handleAttendeeCpfChange = (val: string) => {
-    let updatedItems = formData.items;
-    if (formData.items && formData.items.length > 0) {
-      updatedItems = formData.items.map((it) => ({
-        ...it,
-        attendeeCpf: val,
-      }));
-    }
-    const updated = {
+  const handleItemAttendeeCpfChange = (index: number, val: string) => {
+    const baseItems = getEditableItems();
+    baseItems[index] = { ...baseItems[index], attendeeCpf: val };
+    const updated: OrderItem = {
       ...formData,
-      attendeeCpf: val,
-      items: updatedItems,
+      attendeeCpf: index === 0 ? val : formData.attendeeCpf,
+      items: baseItems.length > 1 ? baseItems : undefined,
     };
     syncOrderChanges(updated);
 
-    if (autoLazyMode && onReplicateOrder) {
+    if (autoLazyMode && index === 0 && onReplicateOrder) {
       onReplicateOrder({ attendeeCpf: val }, ['1', '2', '3', '4']);
     }
   };
 
-  const handleSectorChange = (val: string) => {
-    let updatedItems = formData.items;
-    if (formData.items && formData.items.length > 0) {
-      updatedItems = formData.items.map((it) => ({
-        ...it,
-        sector: val,
-      }));
-    }
-    const updated = {
-      ...formData,
-      sector: val,
-      items: updatedItems,
-    };
-    syncOrderChanges(updated);
-  };
-
-  // Individual ticket item handlers (for orders with multiple tickets)
-  const handleItemAttendeeNameChange = (index: number, val: string) => {
-    if (!formData.items || formData.items.length <= index) return;
-    const updatedItems = [...formData.items];
-    updatedItems[index] = { ...updatedItems[index], attendeeName: val };
-    const updated = {
-      ...formData,
-      attendeeName: index === 0 ? val : formData.attendeeName,
-      items: updatedItems,
-    };
-    syncOrderChanges(updated);
-  };
-
-  const handleItemAttendeeCpfChange = (index: number, val: string) => {
-    if (!formData.items || formData.items.length <= index) return;
-    const updatedItems = [...formData.items];
-    updatedItems[index] = { ...updatedItems[index], attendeeCpf: val };
-    const updated = {
-      ...formData,
-      attendeeCpf: index === 0 ? val : formData.attendeeCpf,
-      items: updatedItems,
-    };
-    syncOrderChanges(updated);
-  };
-
   const handleItemSectorChange = (index: number, val: string) => {
-    if (!formData.items || formData.items.length <= index) return;
-    const updatedItems = [...formData.items];
-    updatedItems[index] = { ...updatedItems[index], sector: val };
-    const updated = {
+    const baseItems = getEditableItems();
+    const nextCategory = syncCategoryWithSectorIfDefault(
+      baseItems[index]?.attendeeCategory ?? formData.attendeeCategory ?? '',
+      val
+    );
+    baseItems[index] = {
+      ...baseItems[index],
+      sector: val,
+      attendeeCategory: nextCategory,
+    };
+    const updated: OrderItem = {
       ...formData,
       sector: index === 0 ? val : formData.sector,
-      items: updatedItems,
+      attendeeCategory: index === 0 ? nextCategory : formData.attendeeCategory,
+      items: baseItems.length > 1 ? baseItems : undefined,
+    };
+    syncOrderChanges(updated);
+  };
+
+  const handleItemCategoryChange = (index: number, val: string) => {
+    const baseItems = getEditableItems();
+    baseItems[index] = { ...baseItems[index], attendeeCategory: val };
+    const updated: OrderItem = {
+      ...formData,
+      attendeeCategory: index === 0 ? val : formData.attendeeCategory,
+      items: baseItems.length > 1 ? baseItems : undefined,
     };
     syncOrderChanges(updated);
   };
 
   const handleItemPriceChange = (index: number, val: number) => {
-    if (!formData.items || formData.items.length <= index) return;
-    const updatedItems = [...formData.items];
-    updatedItems[index] = { ...updatedItems[index], ticketPrice: val };
-    const itemsSum = updatedItems.reduce((acc, curr) => acc + (Number(curr.ticketPrice) || 0), 0);
+    const baseItems = getEditableItems();
+    baseItems[index] = { ...baseItems[index], ticketPrice: val };
+    const itemsSum = baseItems.reduce((acc, curr) => acc + (Number(curr.ticketPrice) || 0), 0);
     const calcFee = itemsSum * 0.20;
     const insurance = Number(formData.insuranceFee) || 0;
-    const updated = {
+    const updated: OrderItem = {
       ...formData,
-      items: updatedItems,
+      ticketPrice: index === 0 ? val : formData.ticketPrice,
+      items: baseItems.length > 1 ? baseItems : undefined,
       serviceFee: calcFee,
       totalPrice: itemsSum + calcFee + insurance,
     };
@@ -352,25 +316,21 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
   };
 
   // ADICIONAR MAIS 1 INGRESSO (+1) AO PEDIDO
+  // Preserva exatamente a descrição de categoria (inclusive vazia "") sem forçar Meia-Entrada!
   const handleAddTicket = () => {
-    const baseItems = formData.items && formData.items.length > 0 
-      ? [...formData.items] 
-      : [{
-          attendeeName: formData.attendeeName || 'Nome do Titular',
-          attendeeCpf: formData.attendeeCpf || '',
-          sector: formData.sector || 'Pista - Meia-Entrada',
-          ticketPrice: Number(formData.ticketPrice) || 195,
-          attendeeCategory: formData.attendeeCategory || 'Meia-Entrada',
-        }];
-
+    const baseItems = getEditableItems();
+    const lastItem = baseItems[baseItems.length - 1];
     const nextIndex = baseItems.length + 1;
-    const basePrice = Number(formData.ticketPrice) || (baseItems[0]?.ticketPrice ?? 195);
+    const inheritedName = lastItem?.attendeeName ?? formData.attendeeName ?? '';
+    const inheritedCategory = lastItem?.attendeeCategory ?? formData.attendeeCategory ?? '';
+    const basePrice = Number(lastItem?.ticketPrice ?? formData.ticketPrice) || 0;
+
     const newItem = {
-      attendeeName: formData.attendeeName ? `${formData.attendeeName} (${nextIndex})` : `Titular ${nextIndex}`,
-      attendeeCpf: formData.attendeeCpf || '',
-      sector: formData.sector || baseItems[0]?.sector || 'Pista - Meia-Entrada',
+      attendeeName: inheritedName ? `${inheritedName.replace(/\s*\(\d+\)$/, '')} (${nextIndex})` : `Titular ${nextIndex}`,
+      attendeeCpf: lastItem?.attendeeCpf ?? formData.attendeeCpf ?? '',
+      sector: lastItem?.sector ?? formData.sector ?? 'Cadeira Inferior - Inteira',
       ticketPrice: basePrice,
-      attendeeCategory: formData.attendeeCategory || baseItems[0]?.attendeeCategory || 'Meia-Entrada',
+      attendeeCategory: inheritedCategory,
     };
 
     const newItems = [...baseItems, newItem];
@@ -379,7 +339,7 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
     const insurance = Number(formData.insuranceFee) || 0;
     const newTotal = itemsSum + calcFee + insurance;
 
-    const updated = {
+    const updated: OrderItem = {
       ...formData,
       quantity: newItems.length,
       items: newItems,
@@ -388,24 +348,16 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
     };
 
     syncOrderChanges(updated);
-    setSaveNotification(`⚡ +1 Ingresso adicionado! Total: ${newItems.length} ingressos no pedido.`);
-    setTimeout(() => setSaveNotification(null), 3000);
+    setSaveNotification(`+1 Ingresso adicionado (${newItems.length} no pedido).`);
+    setTimeout(() => setSaveNotification(null), 2800);
   };
 
   // REMOVER 1 INGRESSO (-1) DO PEDIDO
   const handleRemoveTicket = (indexToRemove?: number) => {
-    const baseItems = formData.items && formData.items.length > 0 
-      ? [...formData.items] 
-      : [{
-          attendeeName: formData.attendeeName || 'Nome do Titular',
-          attendeeCpf: formData.attendeeCpf || '',
-          sector: formData.sector || 'Pista - Meia-Entrada',
-          ticketPrice: Number(formData.ticketPrice) || 195,
-          attendeeCategory: formData.attendeeCategory || 'Meia-Entrada',
-        }];
+    const baseItems = getEditableItems();
 
     if (baseItems.length <= 1) {
-      setSaveNotification('O pedido precisa conter no mínimo 1 ingresso.');
+      setSaveNotification('O pedido precisa ter no mínimo 1 ingresso.');
       setTimeout(() => setSaveNotification(null), 2500);
       return;
     }
@@ -418,28 +370,38 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
     const insurance = Number(formData.insuranceFee) || 0;
     const newTotal = itemsSum + calcFee + insurance;
 
-    const updated = {
+    const remainingFirst = newItems[0];
+    const updated: OrderItem = {
       ...formData,
       quantity: newItems.length,
       items: newItems.length === 1 ? undefined : newItems,
-      attendeeName: newItems[0]?.attendeeName || formData.attendeeName,
-      attendeeCpf: newItems[0]?.attendeeCpf || formData.attendeeCpf,
-      sector: newItems[0]?.sector || formData.sector,
+      attendeeName: remainingFirst?.attendeeName ?? formData.attendeeName,
+      attendeeCpf: remainingFirst?.attendeeCpf ?? formData.attendeeCpf,
+      attendeeCategory: remainingFirst?.attendeeCategory ?? formData.attendeeCategory ?? '',
+      sector: remainingFirst?.sector ?? formData.sector,
+      ticketPrice: remainingFirst?.ticketPrice ?? formData.ticketPrice,
       serviceFee: calcFee,
       totalPrice: newTotal,
     };
 
     syncOrderChanges(updated);
-    setSaveNotification(`⚡ 1 Ingresso removido! Total agora: ${newItems.length} ingresso(s).`);
+    setSaveNotification(`1 ingresso removido (${newItems.length} restante).`);
     setTimeout(() => setSaveNotification(null), 2500);
   };
 
-  // Replicar dados rapidamente para 1 pôster individual
+  // Replicar dados rapidamente para 1 slot individual
   const handleReplicateToSingleSlot = (targetSlot: '1' | '2' | '3' | '4') => {
+    const firstItem = formData.items && formData.items.length > 0 ? formData.items[0] : undefined;
+    const currentAttendeeName = firstItem?.attendeeName ?? formData.attendeeName;
+    const currentAttendeeCpf = firstItem?.attendeeCpf ?? formData.attendeeCpf;
+    const currentCategory = firstItem?.attendeeCategory ?? formData.attendeeCategory ?? '';
+    const currentSector = firstItem?.sector ?? formData.sector;
+
     const fieldsToCopy = {
-      attendeeName: formData.attendeeName,
-      attendeeCpf: formData.attendeeCpf,
-      sector: formData.sector,
+      attendeeName: currentAttendeeName,
+      attendeeCpf: currentAttendeeCpf,
+      attendeeCategory: currentCategory,
+      sector: currentSector,
       quentroEmail: formData.quentroEmail,
     };
 
@@ -460,9 +422,10 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
           if (updatedItems && updatedItems.length > 0) {
             updatedItems = updatedItems.map((it: any) => ({
               ...it,
-              attendeeName: formData.attendeeName,
-              attendeeCpf: formData.attendeeCpf,
-              sector: formData.sector,
+              attendeeName: currentAttendeeName,
+              attendeeCpf: currentAttendeeCpf,
+              attendeeCategory: currentCategory,
+              sector: currentSector,
             }));
           }
           const updated = {
@@ -478,111 +441,8 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
       }
     }
 
-    setSaveNotification(`⚡ Dados replicados com sucesso para o Pôster ${targetSlot}!`);
-    setTimeout(() => setSaveNotification(null), 3500);
-  };
-
-  // Modo Preguiça execution handler
-  const handleApplyLazyMode = () => {
-    if (selectedLazySlots.length === 0) return;
-
-    const currentAttendeeName = formData.attendeeName;
-    const currentAttendeeCpf = formData.attendeeCpf;
-    const currentSector = formData.sector;
-
-    const fieldsToCopy: any = {};
-    if (lazyCopyAll) {
-      fieldsToCopy.cloneAll = formData;
-    } else {
-      if (lazyCopyName) fieldsToCopy.attendeeName = currentAttendeeName;
-      if (lazyCopyCpf) fieldsToCopy.attendeeCpf = currentAttendeeCpf;
-      if (lazyCopySector) fieldsToCopy.sector = currentSector;
-      if (lazyCopyQuentroEmail && formData.quentroEmail) fieldsToCopy.quentroEmail = formData.quentroEmail;
-      if (lazyCopyEventDetails) {
-        fieldsToCopy.eventName = formData.eventName;
-        fieldsToCopy.location = formData.location;
-        fieldsToCopy.orderDate = formData.orderDate;
-      }
-      if (lazyCopyPrice) {
-        fieldsToCopy.ticketPrice = formData.ticketPrice;
-        fieldsToCopy.serviceFee = formData.serviceFee;
-        fieldsToCopy.totalPrice = formData.totalPrice;
-        fieldsToCopy.paymentMethod = formData.paymentMethod;
-      }
-    }
-
-    if (onReplicateOrder) {
-      onReplicateOrder(fieldsToCopy, selectedLazySlots);
-    } else {
-      const slotsMap: Record<'1' | '2' | '3' | '4', string> = {
-        '1': 'tm_saved_order_details_1',
-        '2': 'tm_saved_order_details_2',
-        '3': 'tm_saved_order_details_3',
-        '4': 'tm_saved_order_details_4',
-      };
-
-      selectedLazySlots.forEach((slot) => {
-        try {
-          const saved = localStorage.getItem(slotsMap[slot]);
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            let updated: any;
-            if (lazyCopyAll) {
-              updated = { ...formData };
-            } else {
-              let updatedItems = parsed.items;
-              if (updatedItems && updatedItems.length > 0) {
-                updatedItems = updatedItems.map((it: any) => ({
-                  ...it,
-                  ...(lazyCopyName ? { attendeeName: currentAttendeeName } : {}),
-                  ...(lazyCopyCpf ? { attendeeCpf: currentAttendeeCpf } : {}),
-                  ...(lazyCopySector ? { sector: currentSector } : {}),
-                  ...(lazyCopyPrice ? { ticketPrice: formData.ticketPrice } : {}),
-                }));
-              }
-              updated = {
-                ...parsed,
-                ...fieldsToCopy,
-                items: updatedItems,
-              };
-            }
-            localStorage.setItem(slotsMap[slot], JSON.stringify(updated));
-            if (slot === '1') localStorage.setItem('tm_saved_order_details', JSON.stringify(updated));
-          }
-        } catch (e) {
-          console.error(e);
-        }
-      });
-    }
-
-    if (selectedLazySlots.includes(activeOrderSlot)) {
-      if (lazyCopyAll) {
-        setFormData({ ...formData });
-        onUpdateOrder(formData);
-      } else {
-        let updatedItems = formData.items;
-        if (updatedItems && updatedItems.length > 0) {
-          updatedItems = updatedItems.map((it) => ({
-            ...it,
-            ...(lazyCopyName ? { attendeeName: currentAttendeeName } : {}),
-            ...(lazyCopyCpf ? { attendeeCpf: currentAttendeeCpf } : {}),
-            ...(lazyCopySector ? { sector: currentSector } : {}),
-            ...(lazyCopyPrice ? { ticketPrice: formData.ticketPrice } : {}),
-          }));
-        }
-        const updatedForm = {
-          ...formData,
-          ...fieldsToCopy,
-          items: updatedItems,
-        };
-        setFormData(updatedForm);
-        onUpdateOrder(updatedForm);
-      }
-    }
-
-    setShowLazyModeModal(false);
-    setSaveNotification(`⚡ Modo Preguiça em Lote: Informações replicadas para ${selectedLazySlots.length} pôster(es)!`);
-    setTimeout(() => setSaveNotification(null), 4500);
+    setSaveNotification(`Dados replicados para o Ingresso 0${targetSlot}!`);
+    setTimeout(() => setSaveNotification(null), 3000);
   };
 
   // Auto calculate total and 20% service fee
@@ -606,23 +466,6 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
       serviceFee: calculatedFee,
       totalPrice: newTotal,
       items: updatedItems,
-    };
-    syncOrderChanges(updated);
-  };
-
-  const handleCalc20Fee = () => {
-    let itemsSum = 0;
-    if (formData.items && formData.items.length > 0) {
-      itemsSum = formData.items.reduce((sum, it) => sum + (Number(it.ticketPrice) || 0), 0);
-    } else {
-      itemsSum = Number(formData.ticketPrice) || 0;
-    }
-    const calculatedFee = itemsSum * 0.20;
-    const insurance = Number(formData.insuranceFee) || 0;
-    const updated = {
-      ...formData,
-      serviceFee: calculatedFee,
-      totalPrice: itemsSum + calculatedFee + insurance,
     };
     syncOrderChanges(updated);
   };
@@ -691,24 +534,16 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
   const handleToggleDate = () => {
     let current = order.location || '';
     let next = current;
-    if (current.includes('30/10/2026')) {
-      next = current.replace('30/10/2026', '31/10/2026');
-    } else if (current.includes('31/10/2026')) {
-      next = current.replace('31/10/2026', '01/11/2026');
-    } else if (current.includes('01/11/2026')) {
-      next = current.replace('01/11/2026', '30/10/2026');
-    } else if (current.includes('30/10')) {
-      next = current.replace('30/10', '31/10');
-    } else if (current.includes('31/10')) {
-      next = current.replace('31/10', '01/11');
-    } else if (current.includes('01/11')) {
-      next = current.replace('01/11', '30/10');
+    if (current.includes('03/07/2027')) {
+      next = current.replace('03/07/2027', '04/07/2027');
+    } else if (current.includes('04/07/2027')) {
+      next = current.replace('04/07/2027', '03/07/2027');
     } else {
       const dateMatch = current.match(/\d{2}\/\d{2}\/\d{4}/);
       if (dateMatch) {
-        next = current.replace(dateMatch[0], '31/10/2026');
+        next = current.replace(dateMatch[0], '03/07/2027');
       } else {
-        next = `${current} - 31/10/2026`;
+        next = `${current} - 03/07/2027`;
       }
     }
     const updated = { ...order, location: next };
@@ -718,13 +553,14 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
       localStorage.setItem(`tm_saved_order_details_${activeOrderSlot}`, JSON.stringify(updated));
       if (activeOrderSlot === '1') localStorage.setItem('tm_saved_order_details', JSON.stringify(updated));
     } catch {}
-    setSaveNotification(`⚡ Data do Pôster ${activeOrderSlot} atualizada: ${next}`);
+    setSaveNotification(`Data atualizada: ${next}`);
     setTimeout(() => setSaveNotification(null), 3000);
   };
 
   const handleToggleSector = () => {
     const nextSector = toggleSectorStr(order.sector);
     const nextTicketPrice = getSectorPrice(nextSector);
+    const nextMainCategory = syncCategoryWithSectorIfDefault(order.attendeeCategory ?? '', nextSector);
 
     let updatedItems = order.items;
     let nextServiceFee = 0;
@@ -734,10 +570,12 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
       updatedItems = order.items.map((it) => {
         const itemNextSector = toggleSectorStr(it.sector);
         const itemNextPrice = getSectorPrice(itemNextSector);
+        const itemNextCategory = syncCategoryWithSectorIfDefault(it.attendeeCategory ?? '', itemNextSector);
         return {
           ...it,
           sector: itemNextSector,
           ticketPrice: itemNextPrice,
+          attendeeCategory: itemNextCategory,
         };
       });
       const itemsSum = updatedItems.reduce((sum, it) => sum + (Number(it.ticketPrice) || 0), 0);
@@ -753,6 +591,7 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
     const updated: OrderItem = {
       ...order,
       sector: nextSector,
+      attendeeCategory: nextMainCategory,
       ticketPrice: nextTicketPrice,
       serviceFee: nextServiceFee,
       totalPrice: nextTotalPrice,
@@ -764,7 +603,7 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
       localStorage.setItem(`tm_saved_order_details_${activeOrderSlot}`, JSON.stringify(updated));
       if (activeOrderSlot === '1') localStorage.setItem('tm_saved_order_details', JSON.stringify(updated));
     } catch {}
-    setSaveNotification(`⚡ Setor atualizado: ${nextSector} (R$ ${nextTicketPrice.toFixed(2).replace('.', ',')})`);
+    setSaveNotification(`Setor atualizado: ${nextSector} (R$ ${nextTicketPrice.toFixed(2).replace('.', ',')})`);
     setTimeout(() => setSaveNotification(null), 3000);
   };
 
@@ -817,74 +656,66 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
           </div>
         </header>
 
-        {/* Top Notification Toast (Save success: 'seja feliz meu nobre') */}
+        {/* Top Notification Toast */}
         {saveNotification && (
           <div
             id="save-success-notification"
-            className="fixed top-16 left-1/2 -translate-x-1/2 z-50 rounded-2xl bg-[#0f172a] text-white px-5 py-3.5 shadow-2xl border border-emerald-500/50 flex items-center gap-3 animate-in fade-in slide-in-from-top-3 max-w-[360px] w-[90%]"
+            className="fixed top-16 left-1/2 -translate-x-1/2 z-50 rounded-2xl bg-[#0f172a] text-white px-4 py-3 shadow-2xl border border-emerald-500/50 flex items-center gap-3 animate-in fade-in slide-in-from-top-3 max-w-[360px] w-[90%]"
           >
-            <div className="rounded-full bg-emerald-500/20 p-2 text-emerald-400 shrink-0">
-              <Check className="h-5 w-5 stroke-[3]" />
+            <div className="rounded-full bg-emerald-500/20 p-1.5 text-emerald-400 shrink-0">
+              <Check className="h-4 w-4 stroke-[3]" />
             </div>
-            <div>
-              <p className="text-xs font-semibold text-gray-300">As alterações foram feitas e salvas com sucesso!</p>
-              <p className="text-sm font-black text-emerald-400 tracking-wide">seja feliz meu nobre</p>
-            </div>
+            <p className="text-xs font-bold text-white leading-snug">{saveNotification}</p>
           </div>
         )}
 
         {/* ========================================================================= */}
-        {/* 2. MAIN ORDER DETAILS CANVAS - EXACT MATCH TO IMG_8399.png & IMG_8400.png */}
+        {/* 2. MAIN ORDER DETAILS CANVAS                                              */}
         {/* ========================================================================= */}
         <main className="flex-1 w-full bg-white px-5 pt-6 pb-36">
-          {/* EDIT MODE PANEL (Appears when clicking "Imprimir resumo da compra") */}
+          {/* SIMPLIFIED & UNIFIED EDIT PANEL (Opens when clicking "Imprimir resumo da compra") */}
           {isEditing && (
-            <div className="mb-6 rounded-2xl border-2 border-[#1E4CD6] bg-blue-50/80 p-4 shadow-md animate-in fade-in space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-blue-200 pb-3 gap-2">
+            <div className="mb-6 rounded-2xl border-2 border-[#1E4CD6] bg-slate-50 p-4 shadow-md animate-in fade-in space-y-4">
+              {/* Top Bar */}
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3 gap-2">
                 <div>
                   <h2 className="text-sm font-black text-gray-900 flex items-center gap-1.5">
-                    <span>Modo de Edição do Comprovante</span>
-                    <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">
-                      Pôster {activeOrderSlot}
+                    <span>Editar Pedido</span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#1E4CD6] text-white text-[10px] font-bold">
+                      Ingresso 0{activeOrderSlot}
                     </span>
                   </h2>
-                  <p className="text-[11px] text-gray-600">
-                    Altere os dados, adicione ou remova ingressos e clique em Salvar.
+                  <p className="text-[11px] text-gray-500">
+                    Edite titular, setor, descrição ou adicione ingressos.
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={handleCancelEdit}
-                    className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-gray-700 border border-gray-300 hover:bg-gray-100 transition-colors cursor-pointer"
+                    className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-gray-700 border border-gray-300 hover:bg-gray-100 transition-colors cursor-pointer"
                   >
-                    <X className="h-3.5 w-3.5 inline mr-1" />
-                    Cancelar
+                    Fechar
                   </button>
 
                   <button
                     type="button"
                     onClick={handleSaveOrder}
-                    className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-1.5 text-xs font-black text-white shadow transition-all active:scale-95 flex items-center gap-1 cursor-pointer"
+                    className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3.5 py-1.5 text-xs font-black text-white shadow transition-all active:scale-95 flex items-center gap-1 cursor-pointer"
                   >
-                    <Save className="h-3.5 w-3.5 inline mr-0.5" />
-                    <span>Salvar Alterações</span>
+                    <Save className="h-3.5 w-3.5" />
+                    <span>Salvar</span>
                   </button>
                 </div>
               </div>
 
-              {/* SELETOR DE PÔSTER (ALTERNÂNCIA ENTRE PÔSTERES 1, 2, 3 E 4) */}
+              {/* 1. Trocar Ingresso (01 a 04) */}
               {onSwitchOrderSlot && (
-                <div className="rounded-xl bg-blue-100/70 border border-blue-300/80 p-2.5 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#1E4CD6] flex items-center gap-1.5">
-                      <span>Alternar Pôster Ativo:</span>
-                    </span>
-                    <span className="text-[11px] font-semibold text-gray-600">
-                      Pôster {activeOrderSlot} selecionado
-                    </span>
-                  </div>
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-bold text-gray-600 block">
+                    Trocar ingresso ativo:
+                  </span>
                   <div className="grid grid-cols-4 gap-1.5">
                     {(['1', '2', '3', '4'] as const).map((slotNum) => {
                       const isActive = activeOrderSlot === slotNum;
@@ -893,16 +724,13 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
                           key={slotNum}
                           type="button"
                           onClick={() => onSwitchOrderSlot(slotNum)}
-                          className={`py-2 px-1 rounded-xl text-center font-bold text-xs transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
+                          className={`py-2 px-1 rounded-xl text-center font-bold text-xs transition-all cursor-pointer ${
                             isActive
-                              ? 'bg-[#1E4CD6] text-white shadow-sm ring-2 ring-blue-400/50'
+                              ? 'bg-[#1E4CD6] text-white shadow-sm'
                               : 'bg-white text-gray-700 hover:bg-blue-50 border border-gray-200'
                           }`}
                         >
-                          <span>Pôster {slotNum}</span>
-                          <span className={`text-[10px] ${isActive ? 'text-blue-200 font-normal' : 'text-gray-400'}`}>
-                            {isActive ? 'Ativo' : 'Alternar'}
-                          </span>
+                          Ingresso 0{slotNum}
                         </button>
                       );
                     })}
@@ -910,28 +738,17 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
                 </div>
               )}
 
-              {/* MODO PREGUIÇA SUPER PRÁTICO E DIRETO */}
-              <div className="rounded-xl bg-gradient-to-r from-amber-50 via-orange-50 to-amber-100/70 border-2 border-amber-300 p-3.5 space-y-2.5 shadow-2xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span className="p-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl shadow-xs flex items-center justify-center font-black text-sm shrink-0">
+              {/* 2. MODO PREGUIÇA ÚNICO E SIMPLIFICADO */}
+              <div className="rounded-xl bg-amber-50 border border-amber-300 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <span className="h-7 w-7 rounded-lg bg-amber-500 text-white flex items-center justify-center text-xs font-black shrink-0">
                       ⚡
                     </span>
                     <div>
-                      <div className="text-xs font-black text-amber-950 flex items-center gap-2 flex-wrap">
-                        <span>Modo Preguiça (1 Clique)</span>
-                        <label className="inline-flex items-center gap-1.5 cursor-pointer select-none text-[11px] bg-amber-200/90 hover:bg-amber-300 px-2.5 py-0.5 rounded-full font-bold text-amber-950 transition-colors">
-                          <input
-                            type="checkbox"
-                            checked={autoLazyMode}
-                            onChange={(e) => setAutoLazyMode(e.target.checked)}
-                            className="rounded text-amber-600 focus:ring-amber-500 h-3.5 w-3.5 cursor-pointer"
-                          />
-                          <span>Auto-replicar Nome e CPF ao digitar</span>
-                        </label>
-                      </div>
-                      <p className="text-[11px] text-amber-900 font-medium mt-0.5">
-                        Replique Nome, CPF, Setor e E-mail para todos os 4 pôsteres instantaneamente.
+                      <p className="text-xs font-black text-amber-950">Modo Preguiça</p>
+                      <p className="text-[10.5px] text-amber-800">
+                        Copia titular, CPF, setor e categoria para os outros ingressos.
                       </p>
                     </div>
                   </div>
@@ -939,212 +756,179 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
                   <button
                     type="button"
                     onClick={handleQuickReplicateAll}
-                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer border border-amber-300/60"
-                    title="Copiar Nome, CPF, Setor e Email para os 4 pôsteres de uma vez"
+                    className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow-xs transition-all active:scale-95 flex items-center gap-1 cursor-pointer shrink-0"
                   >
-                    <Zap className="h-4 w-4 fill-amber-200" />
-                    <span>⚡ Replicar para Todos os Pôsteres</span>
+                    <Zap className="h-3.5 w-3.5 fill-amber-200" />
+                    <span>Replicar para Todos</span>
                   </button>
                 </div>
 
-                {/* Direct quick-copy to specific posters */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-amber-200/80 text-[11px]">
-                  <span className="font-bold text-amber-950 mr-1">Replicar para um pôster específico:</span>
-                  {(['1', '2', '3', '4'] as const).map((slotNum) => {
-                    const isCurrent = activeOrderSlot === slotNum;
-                    return (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-200/80 text-[11px]">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none font-bold text-amber-950">
+                    <input
+                      type="checkbox"
+                      checked={autoLazyMode}
+                      onChange={(e) => setAutoLazyMode(e.target.checked)}
+                      className="rounded text-amber-600 focus:ring-amber-500 h-3.5 w-3.5 cursor-pointer"
+                    />
+                    <span>Auto-replicar Nome e CPF ao digitar</span>
+                  </label>
+
+                  <div className="flex items-center gap-1">
+                    {(['1', '2', '3', '4'] as const).map((slotNum) => (
                       <button
                         key={slotNum}
                         type="button"
                         onClick={() => handleReplicateToSingleSlot(slotNum)}
-                        className={`px-2.5 py-1 rounded-lg font-bold border transition-all cursor-pointer text-xs flex items-center gap-1 ${
-                          isCurrent
-                            ? 'bg-amber-200/60 text-amber-900 border-amber-300 hover:bg-amber-300'
-                            : 'bg-white text-amber-950 border-amber-300 hover:bg-amber-50 hover:border-amber-400 shadow-2xs active:scale-95'
+                        disabled={activeOrderSlot === slotNum}
+                        className={`px-2 py-0.5 rounded-md font-bold text-[11px] border transition-colors cursor-pointer ${
+                          activeOrderSlot === slotNum
+                            ? 'bg-amber-200/60 text-amber-700 border-amber-300 opacity-60 cursor-default'
+                            : 'bg-white text-amber-950 border-amber-300 hover:bg-amber-100'
                         }`}
-                        title={`Copiar dados para o Pôster ${slotNum}`}
+                        title={`Copiar apenas para Ingresso 0${slotNum}`}
                       >
-                        <span>Pôster {slotNum}</span>
-                        {isCurrent && <span className="text-[9px] opacity-75">(atual)</span>}
+                        0{slotNum}
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              {/* CONTROLE DE QUANTIDADE DE INGRESSOS (+1 / -1) */}
-              <div className="rounded-xl bg-white border-2 border-blue-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-sm shadow-xs shrink-0">
-                    <Ticket className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-gray-900 flex items-center gap-2">
-                      <span>Quantidade de Ingressos no Pedido:</span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-[#1E4CD6] font-black text-xs">
-                        {formData.items && formData.items.length > 0 ? formData.items.length : 1}{' '}
-                        {(formData.items && formData.items.length > 0 ? formData.items.length : 1) === 1
-                          ? 'ingresso'
-                          : 'ingressos'}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-gray-500 mt-0.5">
-                      Adicione ou remova ingressos livremente. Os valores e taxas são atualizados na hora.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveTicket()}
-                    disabled={!formData.items || formData.items.length <= 1}
-                    className="px-3 py-2 rounded-xl border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-xs font-bold flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all active:scale-95"
-                    title="Remover 1 ingresso do pedido"
-                  >
-                    <Minus className="h-3.5 w-3.5 stroke-[2.5]" />
-                    <span>Remover 1</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleAddTicket}
-                    className="px-3.5 py-2 rounded-xl bg-[#1E4CD6] hover:bg-blue-700 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
-                    title="Adicionar mais 1 ingresso a este pedido"
-                  >
-                    <Plus className="h-4 w-4 stroke-[2.5]" />
-                    <span>+ Adicionar 1 Ingresso</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Form Inputs: Lista de Ingressos */}
+              {/* 3. INGRESSOS DO PEDIDO (+1 / -1 e Edição Direta Unificada) */}
               <div className="space-y-3">
-                {formData.items && formData.items.length > 1 ? (
-                  <div className="space-y-3">
-                    <div className="text-xs font-bold text-[#1E4CD6] bg-blue-100/70 p-2.5 rounded-xl border border-blue-200 flex items-center justify-between">
-                      <span className="font-black flex items-center gap-1.5">
-                        <Ticket className="h-4 w-4" />
-                        Edição Individual dos {formData.items.length} Ingressos:
+                <div className="rounded-xl bg-white border border-blue-200 p-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="h-8 w-8 rounded-lg bg-[#1E4CD6] text-white flex items-center justify-center shrink-0">
+                      <Ticket className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-black text-gray-900 block">
+                        Ingressos ({getEditableItems().length})
                       </span>
-                      <button
-                        type="button"
-                        onClick={handleAddTicket}
-                        className="text-[11px] font-bold text-blue-700 hover:underline flex items-center gap-0.5 cursor-pointer"
-                      >
-                        <Plus className="h-3 w-3" /> Adicionar outro
-                      </button>
+                      <span className="text-[10.5px] text-gray-500">
+                        Total atualiza automaticamente
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveTicket()}
+                      disabled={getEditableItems().length <= 1}
+                      className="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-xs font-bold flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                      <span>-1</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleAddTicket}
+                      className="px-3 py-1.5 rounded-lg bg-[#1E4CD6] hover:bg-blue-700 text-white text-xs font-black flex items-center gap-1 shadow-xs cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>+1 Ingresso</span>
+                    </button>
+                  </div>
+                </div>
+
+                {getEditableItems().map((item, idx) => (
+                  <div key={idx} className="p-3 bg-white border border-gray-200 rounded-xl space-y-2.5 shadow-2xs">
+                    <div className="font-extrabold text-[#1E4CD6] text-xs flex items-center justify-between border-b border-gray-100 pb-2">
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-black flex items-center justify-center">
+                          {idx + 1}
+                        </span>
+                        Ingresso #{idx + 1}
+                      </span>
+                      {getEditableItems().length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveTicket(idx)}
+                          className="text-[11px] font-bold text-red-600 hover:text-red-800 flex items-center gap-1 px-2 py-0.5 rounded hover:bg-red-50 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Remover</span>
+                        </button>
+                      )}
                     </div>
 
-                    {formData.items.map((item, idx) => (
-                      <div key={idx} className="p-3 bg-white border border-gray-200 rounded-xl space-y-2.5 shadow-2xs">
-                        <div className="font-extrabold text-[#1E4CD6] text-xs flex items-center justify-between border-b border-gray-100 pb-2">
-                          <span className="flex items-center gap-1.5">
-                            <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-black flex items-center justify-center">
-                              {idx + 1}
-                            </span>
-                            Ingresso #{idx + 1}
-                          </span>
-                          {formData.items && formData.items.length > 1 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      <div className="space-y-1">
+                        <label className="font-bold text-gray-700">Nome do Titular</label>
+                        <input
+                          type="text"
+                          value={item.attendeeName}
+                          onChange={(e) => handleItemAttendeeNameChange(idx, e.target.value)}
+                          className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                          placeholder="Ex: Kiara Feitosa"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="font-bold text-gray-700">CPF do Titular</label>
+                        <input
+                          type="text"
+                          value={item.attendeeCpf}
+                          onChange={(e) => handleItemAttendeeCpfChange(idx, e.target.value)}
+                          className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                          placeholder="000.000.000-00"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="font-bold text-gray-700">Setor e Tipo</label>
+                        <input
+                          type="text"
+                          value={item.sector}
+                          onChange={(e) => handleItemSectorChange(idx, e.target.value)}
+                          className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                          placeholder="Ex: Cadeira Inferior - Inteira"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="font-bold text-gray-700">Valor Unitário (R$)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={item.ticketPrice}
+                          onChange={(e) => handleItemPriceChange(idx, parseFloat(e.target.value) || 0)}
+                          className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <label className="font-bold text-gray-700">
+                            Descrição da Categoria (opcional)
+                          </label>
+                          {item.attendeeCategory && item.attendeeCategory.trim() !== '' && (
                             <button
                               type="button"
-                              onClick={() => handleRemoveTicket(idx)}
-                              className="text-[11px] font-bold text-red-600 hover:text-red-800 flex items-center gap-1 px-2 py-0.5 rounded hover:bg-red-50 transition-colors cursor-pointer"
-                              title={`Remover o Ingresso #${idx + 1}`}
+                              onClick={() => handleItemCategoryChange(idx, '')}
+                              className="text-[10.5px] font-bold text-red-600 hover:underline cursor-pointer"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              <span>Remover este</span>
+                              Apagar descrição
                             </button>
                           )}
                         </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                          <div className="space-y-1">
-                            <label className="font-bold text-gray-700">Nome do Titular #{idx + 1}</label>
-                            <input
-                              type="text"
-                              value={item.attendeeName}
-                              onChange={(e) => handleItemAttendeeNameChange(idx, e.target.value)}
-                              className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                              placeholder={`Nome Titular ${idx + 1}`}
-                            />
-                          </div>
-
-                          <div className="space-y-1">
-                            <label className="font-bold text-gray-700">CPF do Titular #{idx + 1}</label>
-                            <input
-                              type="text"
-                              value={item.attendeeCpf}
-                              onChange={(e) => handleItemAttendeeCpfChange(idx, e.target.value)}
-                              className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                              placeholder={`CPF Titular ${idx + 1}`}
-                            />
-                          </div>
-
-                          <div className="space-y-1">
-                            <label className="font-bold text-gray-700">Setor do Ingresso #{idx + 1}</label>
-                            <input
-                              type="text"
-                              value={item.sector}
-                              onChange={(e) => handleItemSectorChange(idx, e.target.value)}
-                              className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                              placeholder={`Setor Ingresso ${idx + 1}`}
-                            />
-                          </div>
-
-                          <div className="space-y-1">
-                            <label className="font-bold text-gray-700">Valor Unitário (R$)</label>
-                            <input
-                              type="number"
-                              step="0.01"
-                              value={item.ticketPrice}
-                              onChange={(e) => handleItemPriceChange(idx, parseFloat(e.target.value) || 0)}
-                              className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                            />
-                          </div>
-                        </div>
+                        <input
+                          type="text"
+                          value={item.attendeeCategory}
+                          onChange={(e) => handleItemCategoryChange(idx, e.target.value)}
+                          className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                          placeholder="Sem descrição (deixe vazio para ocultar)"
+                        />
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="space-y-1">
-                      <label className="font-bold text-gray-700">Nome do Titular</label>
-                      <input
-                        type="text"
-                        value={formData.attendeeName}
-                        onChange={(e) => handleAttendeeNameChange(e.target.value)}
-                        className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                        placeholder="Maria Eduarda Santos"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="font-bold text-gray-700">CPF do Titular</label>
-                      <input
-                        type="text"
-                        value={formData.attendeeCpf}
-                        onChange={(e) => handleAttendeeCpfChange(e.target.value)}
-                        className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                        placeholder="157.861.597-60"
-                      />
-                    </div>
-
-                    <div className="sm:col-span-2 space-y-1">
-                      <label className="font-bold text-gray-700">Setor & Tipo do Ingresso</label>
-                      <input
-                        type="text"
-                        value={formData.sector}
-                        onChange={(e) => handleSectorChange(e.target.value)}
-                        className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                        placeholder="Pista - Meia-Entrada"
-                      />
                     </div>
                   </div>
-                )}
+                ))}
 
-                {/* Show More / Show Less Toggle Button */}
-                <div className="pt-2 pb-1 border-t border-blue-100 flex items-center justify-between">
+                {/* 4. Dados Gerais do Pedido (Colapsável) */}
+                <div className="pt-1 border-t border-slate-200 flex items-center justify-between">
                   <button
                     type="button"
                     onClick={() => setShowMoreFields(!showMoreFields)}
@@ -1153,23 +937,19 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
                     {showMoreFields ? (
                       <>
                         <ChevronUp className="h-4 w-4" />
-                        Mostrar menos opções de edição
+                        Ocultar dados do pedido
                       </>
                     ) : (
                       <>
                         <ChevronDown className="h-4 w-4" />
-                        + Mostrar mais opções (Data, Local, Pedido, Valores)
+                        + Dados do evento, pedido, valores e pagamento
                       </>
                     )}
                   </button>
-                  <span className="text-[10px] text-gray-400 font-medium">
-                    {showMoreFields ? 'Exibindo formulário completo' : 'Edição rápida'}
-                  </span>
                 </div>
 
-                {/* Extended Fields (Visible when showMoreFields is true) */}
                 {showMoreFields && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1 bg-white p-3 rounded-xl border border-gray-200">
                     <div className="space-y-1">
                       <label className="font-bold text-gray-700">Número do Pedido</label>
                       <input
@@ -1182,35 +962,24 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
                     </div>
 
                     <div className="space-y-1">
-                      <label className="font-bold text-gray-700">Subtítulo / Turnê</label>
+                      <label className="font-bold text-gray-700">Subtítulo do Evento</label>
                       <input
                         type="text"
                         value={formData.eventName}
                         onChange={(e) => syncOrderChanges({ ...formData, eventName: e.target.value })}
                         className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold"
-                        placeholder="BTS WORLD TOUR ARIRANG"
+                        placeholder="Sandy e Junior | São Paulo"
                       />
                     </div>
 
                     <div className="sm:col-span-2 space-y-1">
-                      <label className="font-bold text-gray-700">Evento e Data (Linha Principal)</label>
+                      <label className="font-bold text-gray-700">Evento, Local e Data (Linha Principal)</label>
                       <input
                         type="text"
                         value={formData.location}
                         onChange={(e) => syncOrderChanges({ ...formData, location: e.target.value })}
                         className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold"
-                        placeholder="BTS - São Paulo - 31/10/2026"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="font-bold text-gray-700">Valor Base do Ingresso (R$)</label>
-                      <input
-                        type="number"
-                        step="0.01"
-                        value={formData.ticketPrice}
-                        onChange={(e) => handleTicketPriceChange(parseFloat(e.target.value) || 0)}
-                        className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold"
+                        placeholder="Sandy e Junior - Nubank Parque - 03/07/2027"
                       />
                     </div>
 
@@ -1227,16 +996,6 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
                       />
                     </div>
 
-                    <div className="sm:col-span-2 space-y-1">
-                      <label className="font-bold text-gray-700">Descrição da Categoria</label>
-                      <textarea
-                        rows={2}
-                        value={formData.attendeeCategory}
-                        onChange={(e) => syncOrderChanges({ ...formData, attendeeCategory: e.target.value })}
-                        className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-medium"
-                      />
-                    </div>
-
                     <div className="space-y-1">
                       <div className="flex items-center justify-between">
                         <label className="font-bold text-gray-700">Valor Total (R$)</label>
@@ -1246,7 +1005,7 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
                           className="text-[10px] text-blue-600 hover:underline flex items-center gap-0.5 font-bold cursor-pointer"
                         >
                           <Calculator className="h-3 w-3" />
-                          Calcular Total
+                          Calcular 20%
                         </button>
                       </div>
                       <input
@@ -1311,21 +1070,21 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
                         value={formData.quentroEmail || ''}
                         onChange={(e) => syncOrderChanges({ ...formData, quentroEmail: e.target.value })}
                         className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold"
-                        placeholder="marjorie301204@gmail.com"
+                        placeholder="cliente@email.com"
                       />
                     </div>
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-blue-200">
+              <div className="flex items-center justify-between pt-2 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={handleResetToDefault}
                   className="inline-flex items-center gap-1 text-xs text-gray-600 hover:text-red-600 transition-colors cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Restaurar dados originais</span>
+                  <span>Restaurar padrão</span>
                 </button>
 
                 <button
@@ -1340,7 +1099,7 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
           )}
 
           {/* ========================================================================= */}
-          {/* ORDER DETAILS SCREEN - REPLICATED FROM 97A93487-B0BE-46C6-A0DB-89E8C13C47B5.png */}
+          {/* ORDER DETAILS SCREEN                                                      */}
           {/* ========================================================================= */}
 
           {/* Section 1: Order Number & Tour Title */}
@@ -1367,6 +1126,7 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
           {/* Section 3 & 4: Sector, Price & Attendee Box for each ticket */}
           {ticketItems.map((item, idx) => {
             const isInfoOpen = moreInfoMap[idx] ?? showMoreInfo;
+            const hasCategory = Boolean(item.attendeeCategory && item.attendeeCategory.trim() !== '');
             return (
               <React.Fragment key={idx}>
                 <div className="mt-3.5 flex items-start justify-between text-[14.5px] text-gray-900 leading-snug font-normal">
@@ -1401,9 +1161,11 @@ export const OrderDetailsView: React.FC<OrderDetailsViewProps> = ({
 
                   {isInfoOpen && (
                     <div className="mt-3 space-y-2.5">
-                      <p className="text-[13.5px] font-semibold text-gray-950 leading-snug">
-                        {item.attendeeCategory}
-                      </p>
+                      {hasCategory && (
+                        <p className="text-[13.5px] font-semibold text-gray-950 leading-snug">
+                          {item.attendeeCategory}
+                        </p>
+                      )}
 
                       <p className="text-[13.5px] text-gray-900 font-normal">
                         CPF: {item.attendeeCpf}

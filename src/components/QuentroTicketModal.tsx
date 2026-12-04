@@ -56,7 +56,7 @@ export const QuentroTicketModal: React.FC<QuentroTicketModalProps> = ({
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const eventTitle = (order.eventName || 'BTS WORLD TOUR ARIRANG').toUpperCase();
+  const eventTitle = (order.eventName || 'SANDY E JUNIOR | SÃO PAULO').toUpperCase();
 
   return (
     <div className="min-h-screen bg-[#edf0f5] text-[#000000] flex flex-col pb-20 selection:bg-[#34b0a2] selection:text-white font-sans antialiased relative">
@@ -103,7 +103,7 @@ export const QuentroTicketModal: React.FC<QuentroTicketModalProps> = ({
       </header>
 
       {/* ========================================================================= */}
-      {/* 2. SUB HEADER: < Voltar | BTS WORLD TOUR ARIRANG                          */}
+      {/* 2. SUB HEADER: < Voltar | SANDY E JUNIOR | SÃO PAULO                     */}
       {/* ========================================================================= */}
       <div className="w-full bg-white border-b border-gray-200/80 shadow-xs select-none">
         <div className="flex h-[52px] w-full items-center px-4 max-w-lg mx-auto">
@@ -121,7 +121,7 @@ export const QuentroTicketModal: React.FC<QuentroTicketModalProps> = ({
           {/* Vertical Divider */}
           <div className="h-6 w-[1px] bg-[#e2e8f0] mx-3 shrink-0" />
 
-          {/* Right/Title: BTS WORLD TOUR ARIRANG */}
+          {/* Right/Title: Event Title */}
           <div className="flex-1 min-w-0 pr-1">
             <h1
               className="text-[14px] sm:text-[15px] font-medium tracking-[0.03em] text-black truncate uppercase font-sans leading-none"

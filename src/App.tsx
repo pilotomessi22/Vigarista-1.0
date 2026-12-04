@@ -387,7 +387,7 @@ export default function App() {
     return '1';
   });
 
-  // Independent Order #1 (BTS Pista Meia - 31/10)
+  // Independent Order #1 (Sandy & Junior Cadeira Inferior Inteira)
   const [order1, setOrder1] = useState<OrderItem>(() => {
     if (urlOrderInfo && urlOrderInfo.slot === '1') {
       try {
@@ -410,7 +410,7 @@ export default function App() {
     return INITIAL_ORDER_1;
   });
 
-  // Independent Order #2 (BTS Cadeira Inferior Meia - 01/11)
+  // Independent Order #2 (Sandy & Junior Cadeira Inferior Meia)
   const [order2, setOrder2] = useState<OrderItem>(() => {
     if (urlOrderInfo && urlOrderInfo.slot === '2') {
       try {
@@ -432,7 +432,7 @@ export default function App() {
     return INITIAL_ORDER_2;
   });
 
-  // Independent Order #3 (BTS Pista Premium Meia - 30/10)
+  // Independent Order #3 (Sandy & Junior 2 Ingressos)
   const [order3, setOrder3] = useState<OrderItem>(() => {
     if (urlOrderInfo && urlOrderInfo.slot === '3') {
       try {
@@ -454,7 +454,7 @@ export default function App() {
     return INITIAL_ORDER_3;
   });
 
-  // Independent Order #4 (BTS Cadeira Superior Inteira - 01/11)
+  // Independent Order #4 (Sandy & Junior Pista Premium Meia)
   const [order4, setOrder4] = useState<OrderItem>(() => {
     if (urlOrderInfo && urlOrderInfo.slot === '4') {
       try {
@@ -570,6 +570,7 @@ export default function App() {
     fieldsToCopy: {
       attendeeName?: string;
       attendeeCpf?: string;
+      attendeeCategory?: string;
       sector?: string;
       quentroEmail?: string;
       eventName?: string;
@@ -602,6 +603,7 @@ export default function App() {
             ...it,
             ...(fieldsToCopy.attendeeName !== undefined ? { attendeeName: fieldsToCopy.attendeeName } : {}),
             ...(fieldsToCopy.attendeeCpf !== undefined ? { attendeeCpf: fieldsToCopy.attendeeCpf } : {}),
+            ...(fieldsToCopy.attendeeCategory !== undefined ? { attendeeCategory: fieldsToCopy.attendeeCategory } : {}),
             ...(fieldsToCopy.sector !== undefined ? { sector: fieldsToCopy.sector } : {}),
             ...(fieldsToCopy.ticketPrice !== undefined ? { ticketPrice: fieldsToCopy.ticketPrice } : {}),
           }));
@@ -611,6 +613,7 @@ export default function App() {
           ...currentOrderObj,
           ...(fieldsToCopy.attendeeName !== undefined ? { attendeeName: fieldsToCopy.attendeeName } : {}),
           ...(fieldsToCopy.attendeeCpf !== undefined ? { attendeeCpf: fieldsToCopy.attendeeCpf } : {}),
+          ...(fieldsToCopy.attendeeCategory !== undefined ? { attendeeCategory: fieldsToCopy.attendeeCategory } : {}),
           ...(fieldsToCopy.sector !== undefined ? { sector: fieldsToCopy.sector } : {}),
           ...(fieldsToCopy.quentroEmail !== undefined ? { quentroEmail: fieldsToCopy.quentroEmail } : {}),
           ...(fieldsToCopy.eventName !== undefined ? { eventName: fieldsToCopy.eventName } : {}),
@@ -746,9 +749,8 @@ export default function App() {
   // Handle Event selection from Hero banner
   const handleBannerSelect = (slide: BannerSlide) => {
     if (
-      slide.id.toLowerCase().includes('bts') ||
-      slide.id.toLowerCase().includes('arirang') ||
-      slide.title.toUpperCase().includes('BTS')
+      slide.id.toLowerCase().includes('sandy') ||
+      slide.title.toUpperCase().includes('SANDY')
     ) {
       setActiveOrderSlot('1');
       try {
@@ -768,21 +770,20 @@ export default function App() {
         title: slide.title,
         category: 'shows',
         categoryLabel: 'Show',
-        location: slide.subtitle || 'Allianz Parque',
+        location: slide.subtitle || 'Nubank Parque',
         city: 'São Paulo e Rio de Janeiro',
-        date: '2026',
-        priceStart: 350.0,
+        date: '2027',
+        priceStart: 295.0,
         imageUrl: slide.imageUrl,
-        topBadge: 'TURNÊ OFICIAL 2026',
+        topBadge: 'TURNÊ OFICIAL',
         badge: 'Ticketmaster Brasil',
       });
     }
   };
 
-  // Handle Event selection from Card or Grid (opens independent BTS order details)
+  // Handle Event selection from Card or Grid (opens independent Sandy e Junior order details)
   const handleSelectEvent = (event: EventItem) => {
-    if (event.id === 'bts-world-tour-arirang-extra') {
-      // Pôster 2: BTS Data Extra 01/11 (Pedido 2 - 100% Desvinculado)
+    if (event.id === 'sandy-junior-sp-extra') {
       setActiveOrderSlot('2');
       try {
         localStorage.setItem('tm_active_order_slot', '2');
@@ -791,14 +792,12 @@ export default function App() {
       return;
     }
 
-    const isBts =
-      event.id === 'bts-world-tour-arirang' ||
-      event.id.toLowerCase().includes('bts') ||
-      event.id.toLowerCase().includes('arirang') ||
-      event.title.toUpperCase().includes('BTS');
+    const isFeatured =
+      event.id === 'sandy-junior-sp' ||
+      event.id.toLowerCase().includes('sandy') ||
+      event.title.toUpperCase().includes('SANDY');
 
-    if (isBts) {
-      // Pôster 1: BTS 31/10 (Pedido 1 - 100% Desvinculado)
+    if (isFeatured) {
       setActiveOrderSlot('1');
       try {
         localStorage.setItem('tm_active_order_slot', '1');
@@ -975,7 +974,7 @@ export default function App() {
       query === 'painelv1' ||
       query.includes('painelv1')
     ) {
-      setSearchTerm('BTS');
+      setSearchTerm('Sandy');
       navigateToView('home');
     } else if (query === 'analise' || query === 'análise') {
       setIsAnalysisModalOpen(true);

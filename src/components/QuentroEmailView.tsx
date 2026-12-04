@@ -16,6 +16,10 @@ import {
   Bell,
   User,
   RefreshCw,
+  Plus,
+  Minus,
+  Ticket,
+  Trash2,
 } from 'lucide-react';
 import { OrderItem } from '../types';
 import { TicketmasterLogo } from './TicketmasterLogo';
@@ -35,6 +39,7 @@ interface QuentroEmailViewProps {
     fieldsToCopy: {
       attendeeName?: string;
       attendeeCpf?: string;
+      attendeeCategory?: string;
       sector?: string;
       quentroEmail?: string;
       eventName?: string;
@@ -94,24 +99,7 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
   const [showMoreFields, setShowMoreFields] = useState(false);
   const [saveNotification, setSaveNotification] = useState<string | null>(null);
 
-  // Modo Preguiça - Seleção Múltipla de Pôsteres via Checkboxes (padrão apenas o slot ativo para independência total)
-  const [batchTargetSlots, setBatchTargetSlots] = useState<Array<'1' | '2' | '3' | '4'>>([activeOrderSlot]);
-  const [showLazyModeModal, setShowLazyModeModal] = useState(false);
   const [autoLazyMode, setAutoLazyMode] = useState(false);
-  const [lazyCopyName, setLazyCopyName] = useState(true);
-  const [lazyCopyCpf, setLazyCopyCpf] = useState(true);
-  const [lazyCopySector, setLazyCopySector] = useState(false);
-  const [lazyCopyQuentroEmail, setLazyCopyQuentroEmail] = useState(true);
-  const [lazyCopyEventDetails, setLazyCopyEventDetails] = useState(false);
-  const [lazyCopyPrice, setLazyCopyPrice] = useState(false);
-  const [lazyCopyAll, setLazyCopyAll] = useState(false);
-  const [selectedLazySlots, setSelectedLazySlots] = useState<Array<'1' | '2' | '3' | '4'>>([activeOrderSlot]);
-
-  // Atualiza slots padrão ao alternar de pôster
-  useEffect(() => {
-    setBatchTargetSlots([activeOrderSlot]);
-    setSelectedLazySlots([activeOrderSlot]);
-  }, [activeOrderSlot]);
 
   // Sync state with order changes when not editing
   useEffect(() => {
@@ -195,16 +183,19 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
     ];
   }, [order]);
 
-  // Quick 1-click Modo Preguiça (Versão Anterior Rápida)
+  // Quick 1-click Modo Preguiça (Replicar para Todos os 4 Ingressos)
   const handleQuickReplicateAll = () => {
-    const currentAttendeeName = formData.attendeeName;
-    const currentAttendeeCpf = formData.attendeeCpf;
-    const currentSector = formData.sector;
+    const firstItem = formData.items && formData.items.length > 0 ? formData.items[0] : undefined;
+    const currentAttendeeName = firstItem?.attendeeName ?? formData.attendeeName;
+    const currentAttendeeCpf = firstItem?.attendeeCpf ?? formData.attendeeCpf;
+    const currentCategory = firstItem?.attendeeCategory ?? formData.attendeeCategory ?? '';
+    const currentSector = firstItem?.sector ?? formData.sector;
     const currentEmail = formData.quentroEmail;
 
     const fieldsToCopy = {
       attendeeName: currentAttendeeName,
       attendeeCpf: currentAttendeeCpf,
+      attendeeCategory: currentCategory,
       sector: currentSector,
       quentroEmail: currentEmail,
     };
@@ -232,6 +223,7 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                 ...it,
                 attendeeName: currentAttendeeName,
                 attendeeCpf: currentAttendeeCpf,
+                attendeeCategory: currentCategory,
                 sector: currentSector,
               }));
             }
@@ -249,8 +241,8 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
       });
     }
 
-    setSaveNotification('⚡ Modo Preguiça Rápido: Nome, CPF e Dados replicados instantaneamente para todos os 4 Pôsteres!');
-    setTimeout(() => setSaveNotification(null), 4500);
+    setSaveNotification('Modo Preguiça: dados replicados para todos os 4 ingressos!');
+    setTimeout(() => setSaveNotification(null), 3500);
   };
 
   // Helper to sync changes immediately to parent and local storage
@@ -261,131 +253,200 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
     }
   };
 
-  // Synchronized field handlers (Instantly updates parent and storage)
-  const handleAttendeeNameChange = (val: string) => {
-    let updatedItems = formData.items;
-    if (formData.items && formData.items.length > 0) {
-      updatedItems = formData.items.map((it) => ({
-        ...it,
-        attendeeName: val,
-      }));
+  // Get editable ticket array safely preserving empty strings ("" is valid!)
+  const getEditableItems = (source: OrderItem = formData) => {
+    if (source.items && source.items.length > 0) {
+      return [...source.items];
     }
-    const updated = {
+    return [
+      {
+        attendeeName: source.attendeeName ?? '',
+        attendeeCpf: source.attendeeCpf ?? '',
+        sector: source.sector ?? 'Cadeira Inferior - Inteira',
+        ticketPrice: Number(source.ticketPrice) || 0,
+        attendeeCategory: source.attendeeCategory ?? '',
+      },
+    ];
+  };
+
+  // Adjust category automatically ONLY when switching from default Meia/Estudante <-> Inteira;
+  // NEVER overwrite an intentionally cleared ("") description!
+  const syncCategoryWithSectorIfDefault = (currentCategory: string, newSector: string): string => {
+    const trimmed = (currentCategory ?? '').trim();
+    if (trimmed === '') return '';
+    const isDefaultMeia = /^(meia-entrada|estudantes)/i.test(trimmed);
+    const isDefaultInteira = /^inteira$/i.test(trimmed);
+    if (/inteira/i.test(newSector) && isDefaultMeia) {
+      return 'Inteira';
+    }
+    if (/meia/i.test(newSector) && isDefaultInteira) {
+      return 'Meia-Entrada';
+    }
+    return currentCategory;
+  };
+
+  // Individual ticket item handlers (unified for 1 or N tickets)
+  const handleItemAttendeeNameChange = (index: number, val: string) => {
+    const baseItems = getEditableItems();
+    baseItems[index] = { ...baseItems[index], attendeeName: val };
+    const updated: OrderItem = {
       ...formData,
-      attendeeName: val,
-      items: updatedItems,
+      attendeeName: index === 0 ? val : formData.attendeeName,
+      items: baseItems.length > 1 ? baseItems : undefined,
     };
     syncOrderChanges(updated);
 
-    if (autoLazyMode && onReplicateOrder) {
+    if (autoLazyMode && index === 0 && onReplicateOrder) {
       onReplicateOrder({ attendeeName: val }, ['1', '2', '3', '4']);
     }
   };
 
-  const handleAttendeeCpfChange = (val: string) => {
-    let updatedItems = formData.items;
-    if (formData.items && formData.items.length > 0) {
-      updatedItems = formData.items.map((it) => ({
-        ...it,
-        attendeeCpf: val,
-      }));
-    }
-    const updated = {
+  const handleItemAttendeeCpfChange = (index: number, val: string) => {
+    const baseItems = getEditableItems();
+    baseItems[index] = { ...baseItems[index], attendeeCpf: val };
+    const updated: OrderItem = {
       ...formData,
-      attendeeCpf: val,
-      items: updatedItems,
+      attendeeCpf: index === 0 ? val : formData.attendeeCpf,
+      items: baseItems.length > 1 ? baseItems : undefined,
     };
     syncOrderChanges(updated);
 
-    if (autoLazyMode && onReplicateOrder) {
+    if (autoLazyMode && index === 0 && onReplicateOrder) {
       onReplicateOrder({ attendeeCpf: val }, ['1', '2', '3', '4']);
     }
   };
 
-  const handleSectorChange = (val: string) => {
-    let updatedItems = formData.items;
-    if (formData.items && formData.items.length > 0) {
-      updatedItems = formData.items.map((it) => ({
-        ...it,
-        sector: val,
-      }));
-    }
-    const updated = {
-      ...formData,
-      sector: val,
-      items: updatedItems,
-    };
-    syncOrderChanges(updated);
-  };
-
-  // Individual ticket item handlers (for orders with multiple tickets like Poster 3)
-  const handleItemAttendeeNameChange = (index: number, val: string) => {
-    if (!formData.items || formData.items.length <= index) return;
-    const updatedItems = [...formData.items];
-    updatedItems[index] = { ...updatedItems[index], attendeeName: val };
-    const updated = {
-      ...formData,
-      attendeeName: index === 0 ? val : formData.attendeeName,
-      items: updatedItems,
-    };
-    syncOrderChanges(updated);
-  };
-
-  const handleItemAttendeeCpfChange = (index: number, val: string) => {
-    if (!formData.items || formData.items.length <= index) return;
-    const updatedItems = [...formData.items];
-    updatedItems[index] = { ...updatedItems[index], attendeeCpf: val };
-    const updated = {
-      ...formData,
-      attendeeCpf: index === 0 ? val : formData.attendeeCpf,
-      items: updatedItems,
-    };
-    syncOrderChanges(updated);
-  };
-
   const handleItemSectorChange = (index: number, val: string) => {
-    if (!formData.items || formData.items.length <= index) return;
-    const updatedItems = [...formData.items];
-    updatedItems[index] = { ...updatedItems[index], sector: val };
-    const updated = {
+    const baseItems = getEditableItems();
+    const nextCategory = syncCategoryWithSectorIfDefault(
+      baseItems[index]?.attendeeCategory ?? formData.attendeeCategory ?? '',
+      val
+    );
+    baseItems[index] = {
+      ...baseItems[index],
+      sector: val,
+      attendeeCategory: nextCategory,
+    };
+    const updated: OrderItem = {
       ...formData,
       sector: index === 0 ? val : formData.sector,
-      items: updatedItems,
+      attendeeCategory: index === 0 ? nextCategory : formData.attendeeCategory,
+      items: baseItems.length > 1 ? baseItems : undefined,
     };
     syncOrderChanges(updated);
   };
 
-  // Modo Preguiça execution handler
-  const handleApplyLazyMode = () => {
-    if (selectedLazySlots.length === 0) return;
+  const handleItemCategoryChange = (index: number, val: string) => {
+    const baseItems = getEditableItems();
+    baseItems[index] = { ...baseItems[index], attendeeCategory: val };
+    const updated: OrderItem = {
+      ...formData,
+      attendeeCategory: index === 0 ? val : formData.attendeeCategory,
+      items: baseItems.length > 1 ? baseItems : undefined,
+    };
+    syncOrderChanges(updated);
+  };
 
-    const currentAttendeeName = formData.attendeeName;
-    const currentAttendeeCpf = formData.attendeeCpf;
-    const currentSector = formData.sector;
+  const handleItemPriceChange = (index: number, val: number) => {
+    const baseItems = getEditableItems();
+    baseItems[index] = { ...baseItems[index], ticketPrice: val };
+    const itemsSum = baseItems.reduce((acc, curr) => acc + (Number(curr.ticketPrice) || 0), 0);
+    const calcFee = itemsSum * 0.20;
+    const insurance = Number(formData.insuranceFee) || 0;
+    const updated: OrderItem = {
+      ...formData,
+      ticketPrice: index === 0 ? val : formData.ticketPrice,
+      items: baseItems.length > 1 ? baseItems : undefined,
+      serviceFee: calcFee,
+      totalPrice: itemsSum + calcFee + insurance,
+    };
+    syncOrderChanges(updated);
+  };
 
-    const fieldsToCopy: any = {};
-    if (lazyCopyAll) {
-      fieldsToCopy.cloneAll = formData;
-    } else {
-      if (lazyCopyName) fieldsToCopy.attendeeName = currentAttendeeName;
-      if (lazyCopyCpf) fieldsToCopy.attendeeCpf = currentAttendeeCpf;
-      if (lazyCopySector) fieldsToCopy.sector = currentSector;
-      if (lazyCopyQuentroEmail && formData.quentroEmail) fieldsToCopy.quentroEmail = formData.quentroEmail;
-      if (lazyCopyEventDetails) {
-        fieldsToCopy.eventName = formData.eventName;
-        fieldsToCopy.location = formData.location;
-        fieldsToCopy.orderDate = formData.orderDate;
-      }
-      if (lazyCopyPrice) {
-        fieldsToCopy.ticketPrice = formData.ticketPrice;
-        fieldsToCopy.serviceFee = formData.serviceFee;
-        fieldsToCopy.totalPrice = formData.totalPrice;
-        fieldsToCopy.paymentMethod = formData.paymentMethod;
-      }
+  const handleAddTicket = () => {
+    const baseItems = getEditableItems();
+    const lastItem = baseItems[baseItems.length - 1];
+    const nextIndex = baseItems.length + 1;
+    const inheritedName = lastItem?.attendeeName ?? formData.attendeeName ?? '';
+    const inheritedCategory = lastItem?.attendeeCategory ?? formData.attendeeCategory ?? '';
+    const basePrice = Number(lastItem?.ticketPrice ?? formData.ticketPrice) || 0;
+
+    const newItem = {
+      attendeeName: inheritedName ? `${inheritedName.replace(/\s*\(\d+\)$/, '')} (${nextIndex})` : `Titular ${nextIndex}`,
+      attendeeCpf: lastItem?.attendeeCpf ?? formData.attendeeCpf ?? '',
+      sector: lastItem?.sector ?? formData.sector ?? 'Cadeira Inferior - Inteira',
+      ticketPrice: basePrice,
+      attendeeCategory: inheritedCategory,
+    };
+
+    const newItems = [...baseItems, newItem];
+    const itemsSum = newItems.reduce((acc, curr) => acc + (Number(curr.ticketPrice) || 0), 0);
+    const calcFee = itemsSum * 0.20;
+    const insurance = Number(formData.insuranceFee) || 0;
+
+    const updated: OrderItem = {
+      ...formData,
+      quantity: newItems.length,
+      items: newItems,
+      serviceFee: calcFee,
+      totalPrice: itemsSum + calcFee + insurance,
+    };
+
+    syncOrderChanges(updated);
+    setSaveNotification(`+1 Ingresso adicionado (${newItems.length} no pedido).`);
+    setTimeout(() => setSaveNotification(null), 2800);
+  };
+
+  const handleRemoveTicket = (indexToRemove?: number) => {
+    const baseItems = getEditableItems();
+    if (baseItems.length <= 1) {
+      setSaveNotification('O pedido precisa ter no mínimo 1 ingresso.');
+      setTimeout(() => setSaveNotification(null), 2500);
+      return;
     }
 
+    const targetIdx = typeof indexToRemove === 'number' ? indexToRemove : baseItems.length - 1;
+    const newItems = baseItems.filter((_, idx) => idx !== targetIdx);
+    const itemsSum = newItems.reduce((acc, curr) => acc + (Number(curr.ticketPrice) || 0), 0);
+    const calcFee = itemsSum * 0.20;
+    const insurance = Number(formData.insuranceFee) || 0;
+    const remainingFirst = newItems[0];
+
+    const updated: OrderItem = {
+      ...formData,
+      quantity: newItems.length,
+      items: newItems.length === 1 ? undefined : newItems,
+      attendeeName: remainingFirst?.attendeeName ?? formData.attendeeName,
+      attendeeCpf: remainingFirst?.attendeeCpf ?? formData.attendeeCpf,
+      attendeeCategory: remainingFirst?.attendeeCategory ?? formData.attendeeCategory ?? '',
+      sector: remainingFirst?.sector ?? formData.sector,
+      ticketPrice: remainingFirst?.ticketPrice ?? formData.ticketPrice,
+      serviceFee: calcFee,
+      totalPrice: itemsSum + calcFee + insurance,
+    };
+
+    syncOrderChanges(updated);
+    setSaveNotification(`1 ingresso removido (${newItems.length} restante).`);
+    setTimeout(() => setSaveNotification(null), 2500);
+  };
+
+  const handleReplicateToSingleSlot = (targetSlot: '1' | '2' | '3' | '4') => {
+    const firstItem = formData.items && formData.items.length > 0 ? formData.items[0] : undefined;
+    const currentAttendeeName = firstItem?.attendeeName ?? formData.attendeeName;
+    const currentAttendeeCpf = firstItem?.attendeeCpf ?? formData.attendeeCpf;
+    const currentCategory = firstItem?.attendeeCategory ?? formData.attendeeCategory ?? '';
+    const currentSector = firstItem?.sector ?? formData.sector;
+
+    const fieldsToCopy = {
+      attendeeName: currentAttendeeName,
+      attendeeCpf: currentAttendeeCpf,
+      attendeeCategory: currentCategory,
+      sector: currentSector,
+      quentroEmail: formData.quentroEmail,
+    };
+
     if (onReplicateOrder) {
-      onReplicateOrder(fieldsToCopy, selectedLazySlots);
+      onReplicateOrder(fieldsToCopy, [targetSlot]);
     } else {
       const slotsMap: Record<'1' | '2' | '3' | '4', string> = {
         '1': 'tm_saved_order_details_1',
@@ -393,109 +454,35 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
         '3': 'tm_saved_order_details_3',
         '4': 'tm_saved_order_details_4',
       };
-
-      selectedLazySlots.forEach((slot) => {
-        try {
-          const saved = localStorage.getItem(slotsMap[slot]);
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            let updated: any;
-            if (lazyCopyAll) {
-              updated = { ...formData };
-            } else {
-              let updatedItems = parsed.items;
-              if (updatedItems && updatedItems.length > 0) {
-                updatedItems = updatedItems.map((it: any) => ({
-                  ...it,
-                  ...(lazyCopyName ? { attendeeName: currentAttendeeName } : {}),
-                  ...(lazyCopyCpf ? { attendeeCpf: currentAttendeeCpf } : {}),
-                  ...(lazyCopySector ? { sector: currentSector } : {}),
-                  ...(lazyCopyPrice ? { ticketPrice: formData.ticketPrice } : {}),
-                }));
-              }
-              updated = {
-                ...parsed,
-                ...fieldsToCopy,
-                items: updatedItems,
-              };
-            }
-            localStorage.setItem(slotsMap[slot], JSON.stringify(updated));
-            if (slot === '1') localStorage.setItem('tm_saved_order_details', JSON.stringify(updated));
+      try {
+        const saved = localStorage.getItem(slotsMap[targetSlot]);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          let updatedItems = parsed.items;
+          if (updatedItems && updatedItems.length > 0) {
+            updatedItems = updatedItems.map((it: any) => ({
+              ...it,
+              attendeeName: currentAttendeeName,
+              attendeeCpf: currentAttendeeCpf,
+              attendeeCategory: currentCategory,
+              sector: currentSector,
+            }));
           }
-        } catch (e) {
-          console.error(e);
+          const updated = {
+            ...parsed,
+            ...fieldsToCopy,
+            items: updatedItems,
+          };
+          localStorage.setItem(slotsMap[targetSlot], JSON.stringify(updated));
+          if (targetSlot === '1') localStorage.setItem('tm_saved_order_details', JSON.stringify(updated));
         }
-      });
-    }
-
-    if (selectedLazySlots.includes(activeOrderSlot)) {
-      if (lazyCopyAll) {
-        setFormData({ ...formData });
-        if (onUpdateOrder) onUpdateOrder(formData);
-      } else {
-        let updatedItems = formData.items;
-        if (updatedItems && updatedItems.length > 0) {
-          updatedItems = updatedItems.map((it) => ({
-            ...it,
-            ...(lazyCopyName ? { attendeeName: currentAttendeeName } : {}),
-            ...(lazyCopyCpf ? { attendeeCpf: currentAttendeeCpf } : {}),
-            ...(lazyCopySector ? { sector: currentSector } : {}),
-            ...(lazyCopyPrice ? { ticketPrice: formData.ticketPrice } : {}),
-          }));
-        }
-        const updatedForm = {
-          ...formData,
-          ...fieldsToCopy,
-          items: updatedItems,
-        };
-        setFormData(updatedForm);
-        if (onUpdateOrder) onUpdateOrder(updatedForm);
+      } catch (e) {
+        console.error(e);
       }
     }
 
-    setShowLazyModeModal(false);
-    setSaveNotification(`⚡ Modo Preguiça em Lote: Informações replicadas para ${selectedLazySlots.length} pôster(es)!`);
-    setTimeout(() => setSaveNotification(null), 4500);
-  };
-
-  // Auto calculate total and 20% service fee
-  const handleTicketPriceChange = (val: number) => {
-    let itemsSum = val;
-    let updatedItems = formData.items;
-    if (formData.items && formData.items.length > 0) {
-      updatedItems = formData.items.map((it) => ({
-        ...it,
-        ticketPrice: val,
-      }));
-      itemsSum = val * formData.items.length;
-    }
-    const calculatedFee = itemsSum * 0.20;
-    const insurance = Number(formData.insuranceFee) || 0;
-    const newTotal = itemsSum + calculatedFee + insurance;
-
-    setFormData({
-      ...formData,
-      ticketPrice: val,
-      serviceFee: calculatedFee,
-      totalPrice: newTotal,
-      items: updatedItems,
-    });
-  };
-
-  const handleCalc20Fee = () => {
-    let itemsSum = 0;
-    if (formData.items && formData.items.length > 0) {
-      itemsSum = formData.items.reduce((sum, it) => sum + (Number(it.ticketPrice) || 0), 0);
-    } else {
-      itemsSum = Number(formData.ticketPrice) || 0;
-    }
-    const calculatedFee = itemsSum * 0.20;
-    const insurance = Number(formData.insuranceFee) || 0;
-    setFormData({
-      ...formData,
-      serviceFee: calculatedFee,
-      totalPrice: itemsSum + calculatedFee + insurance,
-    });
+    setSaveNotification(`Dados replicados para o Ingresso 0${targetSlot}!`);
+    setTimeout(() => setSaveNotification(null), 3000);
   };
 
   const handleAutoCalculateTotal = () => {
@@ -507,14 +494,14 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
     }
     const calculatedFee = itemsSum * 0.20;
     const insurance = Number(formData.insuranceFee) || 0;
-    setFormData({
+    syncOrderChanges({
       ...formData,
       serviceFee: calculatedFee,
       totalPrice: itemsSum + calculatedFee + insurance,
     });
   };
 
-  // Save changes handler (with batch save support for selected posters)
+  // Save changes handler
   const handleSaveOrder = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (onUpdateOrder) onUpdateOrder(formData);
@@ -526,32 +513,9 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
       console.error(err);
     }
 
-    if (batchTargetSlots.length > 1) {
-      if (onReplicateOrder) {
-        onReplicateOrder({ cloneAll: formData }, batchTargetSlots);
-      } else {
-        const slotsMap: Record<'1' | '2' | '3' | '4', string> = {
-          '1': 'tm_saved_order_details_1',
-          '2': 'tm_saved_order_details_2',
-          '3': 'tm_saved_order_details_3',
-          '4': 'tm_saved_order_details_4',
-        };
-        batchTargetSlots.forEach((slot) => {
-          try {
-            localStorage.setItem(slotsMap[slot], JSON.stringify(formData));
-            if (slot === '1') localStorage.setItem('tm_saved_order_details', JSON.stringify(formData));
-          } catch (err) {
-            console.error(err);
-          }
-        });
-      }
-      setSaveNotification(`⚡ Modo Preguiça em Lote: Dados salvos simultaneamente em ${batchTargetSlots.length} pôsteres!`);
-    } else {
-      setSaveNotification(`✅ Alterações salvas com sucesso no Pôster ${activeOrderSlot}!`);
-    }
-
+    setSaveNotification(`Alterações salvas no Ingresso 0${activeOrderSlot}!`);
     setIsEditing(false);
-    setTimeout(() => setSaveNotification(null), 3500);
+    setTimeout(() => setSaveNotification(null), 3200);
   };
 
   // Helper to get exact sector price based on modality (Meia vs Inteira)
@@ -602,24 +566,16 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
   const handleToggleDate = () => {
     let current = order.location || '';
     let next = current;
-    if (current.includes('30/10/2026')) {
-      next = current.replace('30/10/2026', '31/10/2026');
-    } else if (current.includes('31/10/2026')) {
-      next = current.replace('31/10/2026', '01/11/2026');
-    } else if (current.includes('01/11/2026')) {
-      next = current.replace('01/11/2026', '30/10/2026');
-    } else if (current.includes('30/10')) {
-      next = current.replace('30/10', '31/10');
-    } else if (current.includes('31/10')) {
-      next = current.replace('31/10', '01/11');
-    } else if (current.includes('01/11')) {
-      next = current.replace('01/11', '30/10');
+    if (current.includes('03/07/2027')) {
+      next = current.replace('03/07/2027', '04/07/2027');
+    } else if (current.includes('04/07/2027')) {
+      next = current.replace('04/07/2027', '03/07/2027');
     } else {
       const dateMatch = current.match(/\d{2}\/\d{2}\/\d{4}/);
       if (dateMatch) {
-        next = current.replace(dateMatch[0], '31/10/2026');
+        next = current.replace(dateMatch[0], '03/07/2027');
       } else {
-        next = `${current} - 31/10/2026`;
+        next = `${current} - 03/07/2027`;
       }
     }
     const updated = { ...order, location: next };
@@ -629,13 +585,14 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
       localStorage.setItem(`tm_saved_order_details_${activeOrderSlot}`, JSON.stringify(updated));
       if (activeOrderSlot === '1') localStorage.setItem('tm_saved_order_details', JSON.stringify(updated));
     } catch {}
-    setSaveNotification(`⚡ Data do Pôster ${activeOrderSlot} atualizada: ${next}`);
+    setSaveNotification(`Data atualizada: ${next}`);
     setTimeout(() => setSaveNotification(null), 3000);
   };
 
   const handleToggleSector = () => {
     const nextSector = toggleSectorStr(order.sector);
     const nextTicketPrice = getSectorPrice(nextSector);
+    const nextMainCategory = syncCategoryWithSectorIfDefault(order.attendeeCategory ?? '', nextSector);
 
     let updatedItems = order.items;
     let nextServiceFee = 0;
@@ -645,10 +602,12 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
       updatedItems = order.items.map((it) => {
         const itemNextSector = toggleSectorStr(it.sector);
         const itemNextPrice = getSectorPrice(itemNextSector);
+        const itemNextCategory = syncCategoryWithSectorIfDefault(it.attendeeCategory ?? '', itemNextSector);
         return {
           ...it,
           sector: itemNextSector,
           ticketPrice: itemNextPrice,
+          attendeeCategory: itemNextCategory,
         };
       });
       const itemsSum = updatedItems.reduce((sum, it) => sum + (Number(it.ticketPrice) || 0), 0);
@@ -664,6 +623,7 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
     const updated: OrderItem = {
       ...order,
       sector: nextSector,
+      attendeeCategory: nextMainCategory,
       ticketPrice: nextTicketPrice,
       serviceFee: nextServiceFee,
       totalPrice: nextTotalPrice,
@@ -675,7 +635,7 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
       localStorage.setItem(`tm_saved_order_details_${activeOrderSlot}`, JSON.stringify(updated));
       if (activeOrderSlot === '1') localStorage.setItem('tm_saved_order_details', JSON.stringify(updated));
     } catch {}
-    setSaveNotification(`⚡ Setor do Pôster ${activeOrderSlot} atualizado: ${nextSector}`);
+    setSaveNotification(`Setor atualizado: ${nextSector} (R$ ${nextTicketPrice.toFixed(2).replace('.', ',')})`);
     setTimeout(() => setSaveNotification(null), 3000);
   };
 
@@ -696,11 +656,11 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
     if (onUpdateOrder) onUpdateOrder(defaultData);
     if (onResetOrder) onResetOrder();
     setIsEditing(false);
-    setSaveNotification('Dados originais restaurados com sucesso!');
+    setSaveNotification('Dados padrão de Sandy e Junior restaurados!');
     setTimeout(() => setSaveNotification(null), 3000);
   };
 
-  const eventTitle = (order.eventName || 'BTS WORLD TOUR ARIRANG').toUpperCase();
+  const eventTitle = (order.eventName || 'SANDY E JUNIOR | SÃO PAULO').toUpperCase();
 
   return (
     <div
@@ -750,7 +710,7 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
       </header>
 
       {/* ========================================================================= */}
-      {/* 2. SUB HEADER: < Voltar | BTS WORLD TOUR ARIRANG                          */}
+      {/* 2. SUB HEADER: < Voltar | SANDY E JUNIOR | SÃO PAULO                      */}
       {/* ========================================================================= */}
       <div className="w-full bg-white border-b border-gray-200/80 shadow-xs select-none">
         <div className="flex h-[52px] w-full items-center px-4 max-w-lg mx-auto">
@@ -768,7 +728,7 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
           {/* Vertical Divider */}
           <div className="h-6 w-[1px] bg-[#e2e8f0] mx-3 shrink-0" />
 
-          {/* Right/Title: BTS WORLD TOUR ARIRANG */}
+          {/* Right/Title: SANDY E JUNIOR | SÃO PAULO */}
           <div className="flex-1 min-w-0 pr-1">
             <h1
               className="text-[14px] sm:text-[15px] font-medium tracking-[0.03em] text-black truncate uppercase font-sans leading-none"
@@ -780,19 +740,16 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
         </div>
       </div>
 
-      {/* Top Notification Toast (Save success: 'seja feliz meu nobre') */}
+      {/* Top Notification Toast */}
       {saveNotification && (
         <div
           id="save-success-notification-quentro"
-          className="fixed top-20 left-1/2 -translate-x-1/2 z-50 rounded-2xl bg-[#0f172a] text-white px-5 py-3.5 shadow-2xl border border-emerald-500/50 flex items-center gap-3 animate-in fade-in slide-in-from-top-3 max-w-[360px] w-[90%]"
+          className="fixed top-20 left-1/2 -translate-x-1/2 z-50 rounded-2xl bg-[#0f172a] text-white px-4 py-3 shadow-2xl border border-emerald-500/50 flex items-center gap-3 animate-in fade-in slide-in-from-top-3 max-w-[360px] w-[90%]"
         >
-          <div className="rounded-full bg-emerald-500/20 p-2 text-emerald-400 shrink-0">
-            <Check className="h-5 w-5 stroke-[3]" />
+          <div className="rounded-full bg-emerald-500/20 p-1.5 text-emerald-400 shrink-0">
+            <Check className="h-4 w-4 stroke-[3]" />
           </div>
-          <div>
-            <p className="text-xs font-semibold text-gray-300">As alterações foram feitas e salvas com sucesso!</p>
-            <p className="text-sm font-black text-emerald-400 tracking-wide">seja feliz meu nobre</p>
-          </div>
+          <p className="text-xs font-bold text-white leading-snug">{saveNotification}</p>
         </div>
       )}
 
@@ -998,42 +955,42 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                       </div>
                     </div>
 
-                    {/* Section: Setembro */}
+                    {/* Section: Julho */}
                     <div className="text-[8.5px] uppercase tracking-wider text-gray-400 font-bold mb-1.5 pl-0.5 text-left">
-                      Setembro
+                      Julho
                     </div>
 
-                    {/* Ticket 1: Coral / Orange (02) */}
+                    {/* Ticket 1: Coral / Orange (03) */}
                     <div className="bg-[#172330] rounded-xl p-2 border border-white/5 flex items-center gap-2 mb-1.5 text-left">
                       <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#ff5722] to-[#f4511e] flex flex-col items-center justify-center text-white shrink-0 shadow-xs">
-                        <span className="text-[11px] font-black leading-none">02</span>
-                        <span className="text-[6.5px] font-bold tracking-tight opacity-90 uppercase">SET</span>
+                        <span className="text-[11px] font-black leading-none">03</span>
+                        <span className="text-[6.5px] font-bold tracking-tight opacity-90 uppercase">JUL</span>
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-[9.5px] font-bold text-white truncate leading-tight">
-                          {order.eventName || 'BTS WORLD TOUR ARIRANG'}
+                          {order.eventName || 'Sandy e Junior | São Paulo'}
                         </p>
                         <p className="text-[8px] text-gray-400 truncate leading-tight mt-0.5">
-                          {order.sector || order.location || 'Allianz Parque'}
+                          {order.sector || order.location || 'Nubank Parque'}
                         </p>
                         <span className="text-[7.5px] text-[#00e5bb] font-semibold mt-0.5 inline-block">
-                          1 Ingresso
+                          {ticketItems.length} {ticketItems.length > 1 ? 'Ingressos' : 'Ingresso'}
                         </span>
                       </div>
                     </div>
 
-                    {/* Ticket 2: Purple (03) */}
+                    {/* Ticket 2: Purple (04) */}
                     <div className="bg-[#172330] rounded-xl p-2 border border-white/5 flex items-center gap-2 text-left opacity-90">
                       <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#8b5cf6] to-[#7c3aed] flex flex-col items-center justify-center text-white shrink-0 shadow-xs">
-                        <span className="text-[11px] font-black leading-none">03</span>
-                        <span className="text-[6.5px] font-bold tracking-tight opacity-90 uppercase">SET</span>
+                        <span className="text-[11px] font-black leading-none">04</span>
+                        <span className="text-[6.5px] font-bold tracking-tight opacity-90 uppercase">JUL</span>
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-[9.5px] font-bold text-white truncate leading-tight">
-                          {order.eventName || 'BTS WORLD TOUR ARIRANG'}
+                          {order.eventName || 'Sandy e Junior | São Paulo'}
                         </p>
                         <p className="text-[8px] text-gray-400 truncate leading-tight mt-0.5">
-                          {order.location || 'São Paulo, SP'}
+                          {order.location || 'Nubank Parque - São Paulo'}
                         </p>
                         <span className="text-[7.5px] text-[#00e5bb] font-semibold mt-0.5 inline-block">
                           1 Ingresso
@@ -1139,574 +1096,262 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
       {/* 5. EMBEDDED COMPLETE ORDER DETAILS SECTION (PURE WHITE BACKGROUND)        */}
       {/* ========================================================================= */}
       <section className="w-full bg-white text-[#111827] px-5 pt-10 pb-16 border-t border-gray-100 shadow-xs">
-        {/* EDIT MODE PANEL (Appears when clicking "Imprimir resumo da compra") */}
+        {/* SIMPLIFIED & UNIFIED EDIT PANEL (Appears when clicking "Imprimir resumo da compra") */}
         {isEditing && (
-          <div className="mb-6 rounded-2xl border-2 border-[#1E4CD6] bg-blue-50/80 p-4 shadow-md animate-in fade-in space-y-4">
-            <div className="flex items-center justify-between border-b border-blue-200 pb-3">
+          <div className="mb-6 rounded-2xl border-2 border-[#1E4CD6] bg-slate-50 p-4 shadow-md animate-in fade-in space-y-4">
+            {/* Top Bar */}
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3 gap-2">
               <div>
-                <h2 className="text-sm font-black text-gray-900">
-                  Modo de Edição do Comprovante
+                <h2 className="text-sm font-black text-gray-900 flex items-center gap-1.5">
+                  <span>Editar Pedido</span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#1E4CD6] text-white text-[10px] font-bold">
+                    Ingresso 0{activeOrderSlot}
+                  </span>
                 </h2>
-                <p className="text-[11px] text-gray-600">
-                  Altere os dados desejados e clique em Salvar.
+                <p className="text-[11px] text-gray-500">
+                  Edite titular, setor, descrição ou adicione ingressos.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleQuickReplicateAll}
-                  className="rounded-lg bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 px-3 py-1.5 text-xs font-black text-white shadow-md transition-all active:scale-95 flex items-center space-x-1.5 cursor-pointer border border-amber-300/40"
-                  title="Replicar imediatamente Nome, CPF e Dados para todos os 4 pôsteres com 1 clique"
-                >
-                  <Zap className="h-3.5 w-3.5 fill-amber-200" />
-                  <span>⚡ Replicar em 1 Clique (Todos os Pôsteres)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowLazyModeModal(!showLazyModeModal)}
-                  className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-amber-900 border border-amber-300 hover:bg-amber-50 transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
-                  title="Personalizar campos e pôsteres de destino"
-                >
-                  <Zap className="h-3 w-3 fill-amber-500 text-amber-600" />
-                  <span>Opções de Lote</span>
-                </button>
-
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={handleCancelEdit}
-                  className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-gray-700 border border-gray-300 hover:bg-gray-100 transition-colors cursor-pointer"
+                  className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-gray-700 border border-gray-300 hover:bg-gray-100 transition-colors cursor-pointer"
                 >
-                  <X className="h-3.5 w-3.5 inline mr-1" />
-                  Cancelar
+                  Fechar
                 </button>
 
                 <button
                   type="button"
                   onClick={handleSaveOrder}
-                  className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-1.5 text-xs font-black text-white shadow transition-all active:scale-95 flex items-center gap-1 cursor-pointer"
+                  className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3.5 py-1.5 text-xs font-black text-white shadow transition-all active:scale-95 flex items-center gap-1 cursor-pointer"
                 >
-                  <Save className="h-3.5 w-3.5 inline mr-0.5" />
-                  <span>{batchTargetSlots.length > 1 ? `Salvar em Lote (${batchTargetSlots.length} Pôsteres)` : 'Salvar'}</span>
+                  <Save className="h-3.5 w-3.5" />
+                  <span>Salvar</span>
                 </button>
               </div>
             </div>
 
-            {/* Order Slot Switcher & Batch Selection via Checkboxes */}
+            {/* 1. Trocar Ingresso (01 a 04) */}
             {onSwitchOrderSlot && (
-              <div className="rounded-xl bg-gradient-to-br from-blue-50/90 via-indigo-50/50 to-amber-50/60 border border-blue-200/80 p-3 space-y-2.5 shadow-2xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-black uppercase tracking-wider shadow-2xs">
-                        <Zap className="h-3 w-3 fill-white" />
-                        Modo Preguiça em Lote
-                      </span>
-                      <span className="text-[12px] font-bold text-[#1E4CD6]">
-                        Configuração de Ingressos Multi-Pôster
-                      </span>
-                    </div>
-                    <span className="text-[11px] text-gray-600 block mt-0.5">
-                      {batchTargetSlots.length > 1
-                        ? `⚡ Modo Lote ativo: Alterações serão salvas simultaneamente nos ${batchTargetSlots.length} pôsteres marcados!`
-                        : 'Marque múltiplos pôsteres via checkboxes para configurar ingressos em lote rapidamente.'}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (batchTargetSlots.length === 4) {
-                          setBatchTargetSlots([activeOrderSlot]);
-                        } else {
-                          setBatchTargetSlots(['1', '2', '3', '4']);
-                        }
-                      }}
-                      className="px-2.5 py-1 rounded-md bg-white hover:bg-amber-50 border border-amber-300 text-[11px] font-bold text-amber-900 cursor-pointer shadow-2xs transition-colors"
-                    >
-                      {batchTargetSlots.length === 4 ? 'Apenas Atual' : 'Marcar Todos (4 pôsteres)'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowLazyModeModal(true)}
-                      className="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-black cursor-pointer shadow-2xs transition-colors flex items-center gap-1"
-                    >
-                      <Zap className="h-3 w-3 fill-amber-200" />
-                      <span>Replicar Campos</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Checkbox cards for each poster */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                  {[
-                    { slot: '1', name: 'Pôster 1', detail: 'BTS Pista Meia', tag: 'Pista' },
-                    { slot: '2', name: 'Pôster 2', detail: 'BTS Cad. Inf. Meia', tag: 'Cadeira Inferior' },
-                    { slot: '3', name: 'Pôster 3', detail: 'BTS Pista Prem. (2 ing)', tag: '2 Ingressos' },
-                    { slot: '4', name: 'Pôster 4', detail: 'BTS Cad. Sup. Inteira', tag: 'Inteira' },
-                  ].map(({ slot, name, detail, tag }) => {
-                    const isChecked = batchTargetSlots.includes(slot as any);
-                    const isActive = activeOrderSlot === slot;
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-bold text-gray-600 block">
+                  Trocar ingresso ativo:
+                </span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {(['1', '2', '3', '4'] as const).map((slotNum) => {
+                    const isActive = activeOrderSlot === slotNum;
                     return (
-                      <div
-                        key={slot}
-                        className={`rounded-xl p-2.5 border-2 transition-all flex flex-col justify-between gap-1.5 ${
-                          isChecked
-                            ? 'bg-amber-50/90 border-amber-500 text-amber-950 shadow-xs'
-                            : 'bg-white/90 border-gray-200 text-gray-700 hover:border-amber-200'
+                      <button
+                        key={slotNum}
+                        type="button"
+                        onClick={() => onSwitchOrderSlot(slotNum)}
+                        className={`py-2 px-1 rounded-xl text-center font-bold text-xs transition-all cursor-pointer ${
+                          isActive
+                            ? 'bg-[#1E4CD6] text-white shadow-sm'
+                            : 'bg-white text-gray-700 hover:bg-blue-50 border border-gray-200'
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-1">
-                          <label className="flex items-center gap-2 cursor-pointer select-none">
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setBatchTargetSlots([...batchTargetSlots, slot as any]);
-                                } else {
-                                  const next = batchTargetSlots.filter((s) => s !== slot);
-                                  setBatchTargetSlots(next.length > 0 ? next : [slot as any]);
-                                }
-                              }}
-                              className="rounded text-amber-600 focus:ring-amber-500 h-4 w-4 cursor-pointer"
-                            />
-                            <div>
-                              <div className="text-xs font-black text-gray-900 flex items-center gap-1">
-                                <span>{name}</span>
-                                {isActive && (
-                                  <span className="text-[9px] px-1 py-0.2 bg-[#1E4CD6] text-white rounded font-bold">
-                                    Visualizando
-                                  </span>
-                                )}
-                              </div>
-                              <div className="text-[10px] text-gray-500 font-medium truncate">{detail}</div>
-                            </div>
-                          </label>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-1 border-t border-gray-100 text-[10px]">
-                          <span className="text-[9px] font-bold text-gray-400">{tag}</span>
-                          {!isActive && (
-                            <button
-                              type="button"
-                              onClick={() => onSwitchOrderSlot(slot as any)}
-                              className="text-[10px] font-bold text-[#1E4CD6] hover:underline cursor-pointer"
-                            >
-                              Visualizar
-                            </button>
-                          )}
-                        </div>
-                      </div>
+                        Ingresso 0{slotNum}
+                      </button>
                     );
                   })}
                 </div>
               </div>
             )}
 
-            {/* Modo Preguiça Panel */}
-            {showLazyModeModal && (
-              <div className="rounded-xl bg-gradient-to-br from-amber-50 via-orange-50/70 to-yellow-50 p-4 border-2 border-amber-400 shadow-lg space-y-3.5 animate-in fade-in slide-in-from-top-2">
-                <div className="flex items-center justify-between pb-2 border-b border-amber-200">
-                  <div className="flex items-center gap-2.5">
-                    <span className="p-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl shadow-xs font-black text-sm flex items-center justify-center">
-                      ⚡
-                    </span>
-                    <div>
-                      <h4 className="font-black text-amber-950 text-xs sm:text-sm uppercase tracking-wide flex items-center gap-1.5">
-                        Modo Preguiça: Configuração de Ingressos em Lote
-                      </h4>
-                      <p className="text-[11px] text-amber-800 font-medium">
-                        Selecione múltiplos pôsteres via checkboxes para replicar informações de forma instantânea!
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowLazyModeModal(false)}
-                    className="text-amber-800 hover:text-amber-950 p-1.5 rounded-lg hover:bg-amber-100/80 transition-colors cursor-pointer"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {/* Section 1: Select target posters via checkboxes */}
-                <div className="space-y-2">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                    <label className="text-[11px] font-black uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
-                      <span>1. Selecione os pôsteres de destino (Checkboxes múltiplos):</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-900 font-bold">
-                        {selectedLazySlots.length} de 4 selecionados
-                      </span>
-                    </label>
-                    <div className="flex items-center gap-2 text-[11px]">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (selectedLazySlots.length === 4) {
-                            setSelectedLazySlots([]);
-                          } else {
-                            setSelectedLazySlots(['1', '2', '3', '4']);
-                          }
-                        }}
-                        className="font-bold text-amber-900 hover:text-amber-950 underline cursor-pointer"
-                      >
-                        {selectedLazySlots.length === 4 ? 'Desmarcar Todos' : 'Marcar Todos'}
-                      </button>
-                      <span className="text-amber-300">•</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const others: Array<'1' | '2' | '3' | '4'> = (['1', '2', '3', '4'] as const).filter(
-                            (s) => s !== activeOrderSlot
-                          );
-                          setSelectedLazySlots(others);
-                        }}
-                        className="font-bold text-amber-900 hover:text-amber-950 underline cursor-pointer"
-                      >
-                        Apenas os Outros (3)
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    {[
-                      { slot: '1', name: 'Pôster 1', detail: 'Pista Meia' },
-                      { slot: '2', name: 'Pôster 2', detail: 'Cad. Inf. Meia' },
-                      { slot: '3', name: 'Pôster 3', detail: 'Pista Prem. (2 ing)' },
-                      { slot: '4', name: 'Pôster 4', detail: 'Cad. Sup. Inteira' },
-                    ].map(({ slot, name, detail }) => {
-                      const isChecked = selectedLazySlots.includes(slot as any);
-                      const isCurrent = activeOrderSlot === slot;
-                      return (
-                        <label
-                          key={slot}
-                          className={`p-2.5 rounded-xl border-2 flex items-start gap-2.5 cursor-pointer transition-all ${
-                            isChecked
-                              ? 'bg-gradient-to-br from-amber-500 to-orange-500 text-white border-amber-600 font-black shadow-sm'
-                              : 'bg-white text-gray-700 border-amber-200/90 font-bold hover:bg-amber-100/50'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedLazySlots([...selectedLazySlots, slot as any]);
-                              } else {
-                                setSelectedLazySlots(selectedLazySlots.filter((s) => s !== slot));
-                              }
-                            }}
-                            className="rounded text-amber-800 focus:ring-amber-500 h-4 w-4 mt-0.5 cursor-pointer shrink-0"
-                          />
-                          <div className="truncate flex-1">
-                            <div className="text-xs font-black flex items-center gap-1">
-                              <span>{name}</span>
-                              {isCurrent && (
-                                <span className={`text-[9px] px-1 rounded ${isChecked ? 'bg-amber-900/60 text-amber-100' : 'bg-blue-600 text-white'}`}>
-                                  Origem
-                                </span>
-                              )}
-                            </div>
-                            <div className={`text-[10px] truncate ${isChecked ? 'text-amber-100' : 'text-gray-500'}`}>
-                              {detail}
-                            </div>
-                          </div>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Section 2: Select fields to replicate */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-black uppercase tracking-wider text-amber-900 block">
-                      2. Quais dados copiar do Pôster {activeOrderSlot} para os selecionados?
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextVal = !lazyCopyAll;
-                        setLazyCopyAll(nextVal);
-                        if (nextVal) {
-                          setLazyCopyName(true);
-                          setLazyCopyCpf(true);
-                          setLazyCopySector(true);
-                          setLazyCopyQuentroEmail(true);
-                          setLazyCopyEventDetails(true);
-                          setLazyCopyPrice(true);
-                        }
-                      }}
-                      className="text-[11px] font-black text-amber-900 underline hover:text-amber-950 cursor-pointer"
-                    >
-                      {lazyCopyAll ? 'Desmarcar Clonagem Completa' : '⚡ Marcar Tudo (Clone Completo)'}
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
-                    <label className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-amber-200 font-bold text-gray-800 cursor-pointer shadow-2xs hover:border-amber-400 transition-colors">
-                      <input
-                        type="checkbox"
-                        checked={lazyCopyName}
-                        onChange={(e) => {
-                          setLazyCopyName(e.target.checked);
-                          if (!e.target.checked) setLazyCopyAll(false);
-                        }}
-                        className="rounded text-amber-600 focus:ring-amber-500 h-4 w-4 cursor-pointer"
-                      />
-                      <div className="truncate">
-                        <span className="text-gray-600 font-semibold block text-[10px]">Nome do Titular:</span>
-                        <strong className="text-blue-700 text-xs truncate block">{formData.attendeeName || '(vazio)'}</strong>
-                      </div>
-                    </label>
-
-                    <label className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-amber-200 font-bold text-gray-800 cursor-pointer shadow-2xs hover:border-amber-400 transition-colors">
-                      <input
-                        type="checkbox"
-                        checked={lazyCopyCpf}
-                        onChange={(e) => {
-                          setLazyCopyCpf(e.target.checked);
-                          if (!e.target.checked) setLazyCopyAll(false);
-                        }}
-                        className="rounded text-amber-600 focus:ring-amber-500 h-4 w-4 cursor-pointer"
-                      />
-                      <div className="truncate">
-                        <span className="text-gray-600 font-semibold block text-[10px]">CPF do Titular:</span>
-                        <strong className="text-blue-700 text-xs truncate block">{formData.attendeeCpf || '(vazio)'}</strong>
-                      </div>
-                    </label>
-
-                    <label className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-amber-200 font-bold text-gray-800 cursor-pointer shadow-2xs hover:border-amber-400 transition-colors">
-                      <input
-                        type="checkbox"
-                        checked={lazyCopySector}
-                        onChange={(e) => {
-                          setLazyCopySector(e.target.checked);
-                          if (!e.target.checked) setLazyCopyAll(false);
-                        }}
-                        className="rounded text-amber-600 focus:ring-amber-500 h-4 w-4 cursor-pointer"
-                      />
-                      <div className="truncate">
-                        <span className="text-gray-600 font-semibold block text-[10px]">Setor do Ingresso:</span>
-                        <strong className="text-gray-800 text-xs truncate block">{formData.sector || '(vazio)'}</strong>
-                      </div>
-                    </label>
-
-                    <label className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-amber-200 font-bold text-gray-800 cursor-pointer shadow-2xs hover:border-amber-400 transition-colors">
-                      <input
-                        type="checkbox"
-                        checked={lazyCopyQuentroEmail}
-                        onChange={(e) => {
-                          setLazyCopyQuentroEmail(e.target.checked);
-                          if (!e.target.checked) setLazyCopyAll(false);
-                        }}
-                        className="rounded text-amber-600 focus:ring-amber-500 h-4 w-4 cursor-pointer"
-                      />
-                      <div className="truncate">
-                        <span className="text-gray-600 font-semibold block text-[10px]">Email Quentro:</span>
-                        <strong className="text-purple-700 text-xs truncate block">{formData.quentroEmail || '(não configurado)'}</strong>
-                      </div>
-                    </label>
-
-                    <label className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-amber-200 font-bold text-gray-800 cursor-pointer shadow-2xs hover:border-amber-400 transition-colors">
-                      <input
-                        type="checkbox"
-                        checked={lazyCopyEventDetails}
-                        onChange={(e) => {
-                          setLazyCopyEventDetails(e.target.checked);
-                          if (!e.target.checked) setLazyCopyAll(false);
-                        }}
-                        className="rounded text-amber-600 focus:ring-amber-500 h-4 w-4 cursor-pointer"
-                      />
-                      <div className="truncate">
-                        <span className="text-gray-600 font-semibold block text-[10px]">Data e Local:</span>
-                        <strong className="text-gray-800 text-xs truncate block">{formData.location || formData.orderDate}</strong>
-                      </div>
-                    </label>
-
-                    <label className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-amber-200 font-bold text-gray-800 cursor-pointer shadow-2xs hover:border-amber-400 transition-colors">
-                      <input
-                        type="checkbox"
-                        checked={lazyCopyPrice}
-                        onChange={(e) => {
-                          setLazyCopyPrice(e.target.checked);
-                          if (!e.target.checked) setLazyCopyAll(false);
-                        }}
-                        className="rounded text-amber-600 focus:ring-amber-500 h-4 w-4 cursor-pointer"
-                      />
-                      <div className="truncate">
-                        <span className="text-gray-600 font-semibold block text-[10px]">Valores / Preço:</span>
-                        <strong className="text-emerald-700 text-xs truncate block">R$ {formData.ticketPrice.toFixed(2)} + R$ {formData.serviceFee.toFixed(2)}</strong>
-                      </div>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Section 3: Execute Action */}
-                <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-amber-200/80">
-                  <span className="text-[11px] text-amber-800 font-medium">
-                    {selectedLazySlots.length === 0
-                      ? 'Nenhum pôster selecionado.'
-                      : `Pronto para replicar dados em ${selectedLazySlots.length} pôster(es) marcados.`}
+            {/* 2. MODO PREGUIÇA ÚNICO E SIMPLIFICADO */}
+            <div className="rounded-xl bg-amber-50 border border-amber-300 p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <span className="h-7 w-7 rounded-lg bg-amber-500 text-white flex items-center justify-center text-xs font-black shrink-0">
+                    ⚡
                   </span>
-                  <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setShowLazyModeModal(false)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold text-amber-900 hover:bg-amber-200/60 transition-colors cursor-pointer"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleApplyLazyMode}
-                      disabled={
-                        selectedLazySlots.length === 0 ||
-                        (!lazyCopyName &&
-                          !lazyCopyCpf &&
-                          !lazyCopySector &&
-                          !lazyCopyQuentroEmail &&
-                          !lazyCopyEventDetails &&
-                          !lazyCopyPrice &&
-                          !lazyCopyAll)
-                      }
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 hover:from-amber-700 hover:to-orange-700 text-white font-black text-xs shadow-md transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer border border-amber-300/40"
-                    >
-                      <Zap className="h-4 w-4 fill-amber-200 animate-bounce" />
-                      <span>APLICAR CONFIGURAÇÃO EM LOTE ({selectedLazySlots.length})</span>
-                    </button>
+                  <div>
+                    <p className="text-xs font-black text-amber-950">Modo Preguiça</p>
+                    <p className="text-[10.5px] text-amber-800">
+                      Copia titular, CPF, setor e categoria para os outros ingressos.
+                    </p>
                   </div>
                 </div>
-              </div>
-            )}
 
-            {/* Form Inputs: Basic + Advanced toggle */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              {/* Basic Fields (Always Visible) */}
-              {formData.items && formData.items.length > 1 ? (
-                <div className="sm:col-span-2 space-y-3">
-                  <div className="text-xs font-bold text-[#1E4CD6] bg-blue-50/90 p-2.5 rounded-lg border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                    <span className="font-black">Edição individual dos {formData.items.length} ingressos (Pôster 3):</span>
-                    <span className="text-[10px] text-gray-600 font-normal">Edite o nome, CPF e setor de cada ingresso separadamente</span>
-                  </div>
-                  {formData.items.map((item, idx) => (
-                    <div key={idx} className="p-3 bg-gray-50/80 border border-gray-200 rounded-lg space-y-2">
-                      <div className="font-extrabold text-[#1E4CD6] text-xs flex items-center justify-between border-b border-gray-200/80 pb-1.5">
-                        <span>Ingresso #{idx + 1}</span>
-                        <span className="text-[11px] text-gray-500 font-medium">Titular {idx + 1}</span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div className="space-y-1">
-                          <label className="font-bold text-gray-700">Nome do Titular #{idx + 1}</label>
-                          <input
-                            type="text"
-                            value={item.attendeeName}
-                            onChange={(e) => handleItemAttendeeNameChange(idx, e.target.value)}
-                            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
-                            placeholder={`Nome Titular ${idx + 1}`}
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="font-bold text-gray-700">CPF do Titular #{idx + 1}</label>
-                          <input
-                            type="text"
-                            value={item.attendeeCpf}
-                            onChange={(e) => handleItemAttendeeCpfChange(idx, e.target.value)}
-                            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
-                            placeholder={`CPF Titular ${idx + 1}`}
-                          />
-                        </div>
-                        <div className="sm:col-span-2 space-y-1">
-                          <label className="font-bold text-gray-700">Setor & Tipo do Ingresso #{idx + 1}</label>
-                          <input
-                            type="text"
-                            value={item.sector}
-                            onChange={(e) => handleItemSectorChange(idx, e.target.value)}
-                            className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
-                            placeholder={`Setor Ingresso ${idx + 1}`}
-                          />
-                        </div>
-                      </div>
-                    </div>
+                <button
+                  type="button"
+                  onClick={handleQuickReplicateAll}
+                  className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow-xs transition-all active:scale-95 flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <Zap className="h-3.5 w-3.5 fill-amber-200" />
+                  <span>Replicar para Todos</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-200/80 text-[11px]">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer select-none font-bold text-amber-950">
+                  <input
+                    type="checkbox"
+                    checked={autoLazyMode}
+                    onChange={(e) => setAutoLazyMode(e.target.checked)}
+                    className="rounded text-amber-600 focus:ring-amber-500 h-3.5 w-3.5 cursor-pointer"
+                  />
+                  <span>Auto-replicar Nome e CPF ao digitar</span>
+                </label>
+
+                <div className="flex items-center gap-1">
+                  {(['1', '2', '3', '4'] as const).map((slotNum) => (
+                    <button
+                      key={slotNum}
+                      type="button"
+                      onClick={() => handleReplicateToSingleSlot(slotNum)}
+                      disabled={activeOrderSlot === slotNum}
+                      className={`px-2 py-0.5 rounded-md font-bold text-[11px] border transition-colors cursor-pointer ${
+                        activeOrderSlot === slotNum
+                          ? 'bg-amber-200/60 text-amber-700 border-amber-300 opacity-60 cursor-default'
+                          : 'bg-white text-amber-950 border-amber-300 hover:bg-amber-100'
+                      }`}
+                      title={`Copiar apenas para Ingresso 0${slotNum}`}
+                    >
+                      0{slotNum}
+                    </button>
                   ))}
                 </div>
-              ) : (
-                <>
-                  {/* Modo Preguiça - Banner Rápido de 1 Clique */}
-                  <div className="sm:col-span-2 p-3 bg-gradient-to-r from-amber-50 via-orange-50 to-amber-100/60 border-2 border-amber-300 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
-                    <div className="flex items-center gap-2.5">
-                      <span className="p-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-lg shadow-xs flex items-center justify-center font-black text-xs">
-                        ⚡
+              </div>
+            </div>
+
+            {/* 3. INGRESSOS DO PEDIDO (+1 / -1 e Edição Direta Unificada) */}
+            <div className="space-y-3">
+              <div className="rounded-xl bg-white border border-blue-200 p-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="h-8 w-8 rounded-lg bg-[#1E4CD6] text-white flex items-center justify-center shrink-0">
+                    <Ticket className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-black text-gray-900 block">
+                      Ingressos ({getEditableItems().length})
+                    </span>
+                    <span className="text-[10.5px] text-gray-500">
+                      Total atualiza automaticamente
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveTicket()}
+                    disabled={getEditableItems().length <= 1}
+                    className="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-xs font-bold flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                    <span>-1</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleAddTicket}
+                    className="px-3 py-1.5 rounded-lg bg-[#1E4CD6] hover:bg-blue-700 text-white text-xs font-black flex items-center gap-1 shadow-xs cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>+1 Ingresso</span>
+                  </button>
+                </div>
+              </div>
+
+              {getEditableItems().map((item, idx) => (
+                <div key={idx} className="p-3 bg-white border border-gray-200 rounded-xl space-y-2.5 shadow-2xs">
+                  <div className="font-extrabold text-[#1E4CD6] text-xs flex items-center justify-between border-b border-gray-100 pb-2">
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-black flex items-center justify-center">
+                        {idx + 1}
                       </span>
-                      <div>
-                        <div className="text-xs font-black text-amber-950 flex items-center gap-2">
-                          <span>Modo Preguiça (Preenchimento Rápido)</span>
-                          <label className="inline-flex items-center gap-1 cursor-pointer select-none text-[10px] bg-amber-200/80 px-2 py-0.5 rounded-full font-bold text-amber-900 hover:bg-amber-300">
-                            <input
-                              type="checkbox"
-                              checked={autoLazyMode}
-                              onChange={(e) => setAutoLazyMode(e.target.checked)}
-                              className="rounded text-amber-600 focus:ring-amber-500 h-3 w-3 cursor-pointer"
-                            />
-                            <span>Auto-replicar ao digitar</span>
-                          </label>
-                        </div>
-                        <span className="text-[11px] text-amber-900 font-medium block">
-                          Replique o Nome e CPF digitados diretamente para todos os 4 pôsteres com apenas 1 clique!
-                        </span>
-                      </div>
+                      Ingresso #{idx + 1}
+                    </span>
+                    {getEditableItems().length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveTicket(idx)}
+                        className="text-[11px] font-bold text-red-600 hover:text-red-800 flex items-center gap-1 px-2 py-0.5 rounded hover:bg-red-50 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Remover</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    <div className="space-y-1">
+                      <label className="font-bold text-gray-700">Nome do Titular</label>
+                      <input
+                        type="text"
+                        value={item.attendeeName}
+                        onChange={(e) => handleItemAttendeeNameChange(idx, e.target.value)}
+                        className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                        placeholder="Ex: Kiara Feitosa"
+                      />
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={handleQuickReplicateAll}
-                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer border border-amber-300/50"
-                    >
-                      <Zap className="h-3.5 w-3.5 fill-amber-200" />
-                      <span>Replicar em 1 Clique (Todos os Pôsteres)</span>
-                    </button>
-                  </div>
+                    <div className="space-y-1">
+                      <label className="font-bold text-gray-700">CPF do Titular</label>
+                      <input
+                        type="text"
+                        value={item.attendeeCpf}
+                        onChange={(e) => handleItemAttendeeCpfChange(idx, e.target.value)}
+                        className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                        placeholder="000.000.000-00"
+                      />
+                    </div>
 
-                  <div className="space-y-1">
-                    <label className="font-bold text-gray-700">Nome do Titular</label>
-                    <input
-                      type="text"
-                      value={formData.attendeeName}
-                      onChange={(e) => handleAttendeeNameChange(e.target.value)}
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
-                      placeholder="Maria Eduarda Santos"
-                    />
-                  </div>
+                    <div className="space-y-1">
+                      <label className="font-bold text-gray-700">Setor e Tipo</label>
+                      <input
+                        type="text"
+                        value={item.sector}
+                        onChange={(e) => handleItemSectorChange(idx, e.target.value)}
+                        className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                        placeholder="Ex: Cadeira Inferior - Inteira"
+                      />
+                    </div>
 
-                  <div className="space-y-1">
-                    <label className="font-bold text-gray-700">CPF do Titular</label>
-                    <input
-                      type="text"
-                      value={formData.attendeeCpf}
-                      onChange={(e) => handleAttendeeCpfChange(e.target.value)}
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
-                      placeholder="157.861.597-60"
-                    />
-                  </div>
+                    <div className="space-y-1">
+                      <label className="font-bold text-gray-700">Valor Unitário (R$)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={item.ticketPrice}
+                        onChange={(e) => handleItemPriceChange(idx, parseFloat(e.target.value) || 0)}
+                        className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                      />
+                    </div>
 
-                  <div className="sm:col-span-2 space-y-1">
-                    <label className="font-bold text-gray-700">Setor & Tipo do Ingresso</label>
-                    <input
-                      type="text"
-                      value={formData.sector}
-                      onChange={(e) => handleSectorChange(e.target.value)}
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
-                      placeholder="Pista - Meia-Entrada"
-                    />
+                    <div className="sm:col-span-2 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <label className="font-bold text-gray-700">
+                          Descrição da Categoria (opcional)
+                        </label>
+                        {item.attendeeCategory && item.attendeeCategory.trim() !== '' && (
+                          <button
+                            type="button"
+                            onClick={() => handleItemCategoryChange(idx, '')}
+                            className="text-[10.5px] font-bold text-red-600 hover:underline cursor-pointer"
+                          >
+                            Apagar descrição
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        value={item.attendeeCategory}
+                        onChange={(e) => handleItemCategoryChange(idx, e.target.value)}
+                        className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                        placeholder="Sem descrição (deixe vazio para ocultar)"
+                      />
+                    </div>
                   </div>
-                </>
-              )}
+                </div>
+              ))}
 
-              {/* Show More / Show Less Toggle Button */}
-              <div className="sm:col-span-2 pt-1 pb-1 border-t border-blue-100 flex items-center justify-between">
+              {/* 4. Dados Gerais do Pedido (Colapsável) */}
+              <div className="pt-1 border-t border-slate-200 flex items-center justify-between">
                 <button
                   type="button"
                   onClick={() => setShowMoreFields(!showMoreFields)}
@@ -1715,64 +1360,49 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                   {showMoreFields ? (
                     <>
                       <ChevronUp className="h-4 w-4" />
-                      Mostrar menos opções de edição
+                      Ocultar dados do pedido
                     </>
                   ) : (
                     <>
                       <ChevronDown className="h-4 w-4" />
-                      + Mostrar mais opções de edição
+                      + Dados do evento, pedido, valores e pagamento
                     </>
                   )}
                 </button>
-                <span className="text-[10px] text-gray-400 font-medium">
-                  {showMoreFields ? 'Exibindo formulário completo' : 'Edição rápida'}
-                </span>
               </div>
 
-              {/* Extended Fields (Visible when showMoreFields is true) */}
               {showMoreFields && (
-                <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1 bg-white p-3 rounded-xl border border-gray-200">
                   <div className="space-y-1">
                     <label className="font-bold text-gray-700">Número do Pedido</label>
                     <input
                       type="text"
                       value={formData.orderNumber}
-                      onChange={(e) => setFormData({ ...formData, orderNumber: e.target.value })}
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
+                      onChange={(e) => syncOrderChanges({ ...formData, orderNumber: e.target.value })}
+                      className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold"
                       placeholder="72536526"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-bold text-gray-700">Subtítulo / Turnê</label>
+                    <label className="font-bold text-gray-700">Subtítulo do Evento</label>
                     <input
                       type="text"
                       value={formData.eventName}
-                      onChange={(e) => setFormData({ ...formData, eventName: e.target.value })}
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
-                      placeholder="BTS WORLD TOUR ARIRANG"
+                      onChange={(e) => syncOrderChanges({ ...formData, eventName: e.target.value })}
+                      className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold"
+                      placeholder="Sandy e Junior | São Paulo"
                     />
                   </div>
 
                   <div className="sm:col-span-2 space-y-1">
-                    <label className="font-bold text-gray-700">Evento e Data (Linha Principal)</label>
+                    <label className="font-bold text-gray-700">Evento, Local e Data (Linha Principal)</label>
                     <input
                       type="text"
                       value={formData.location}
-                      onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
-                      placeholder="BTS - São Paulo - 31/10/2026"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="font-bold text-gray-700">Valor do Ingresso (R$)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={formData.ticketPrice}
-                      onChange={(e) => handleTicketPriceChange(parseFloat(e.target.value) || 0)}
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
+                      onChange={(e) => syncOrderChanges({ ...formData, location: e.target.value })}
+                      className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold"
+                      placeholder="Sandy e Junior - Nubank Parque - 03/07/2027"
                     />
                   </div>
 
@@ -1783,19 +1413,9 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                       step="0.01"
                       value={formData.serviceFee}
                       onChange={(e) =>
-                        setFormData({ ...formData, serviceFee: parseFloat(e.target.value) || 0 })
+                        syncOrderChanges({ ...formData, serviceFee: parseFloat(e.target.value) || 0 })
                       }
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2 space-y-1">
-                    <label className="font-bold text-gray-700">Descrição da Categoria</label>
-                    <textarea
-                      rows={2}
-                      value={formData.attendeeCategory}
-                      onChange={(e) => setFormData({ ...formData, attendeeCategory: e.target.value })}
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5"
+                      className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold"
                     />
                   </div>
 
@@ -1805,10 +1425,10 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                       <button
                         type="button"
                         onClick={handleAutoCalculateTotal}
-                        className="text-[10px] text-blue-600 hover:underline flex items-center gap-0.5"
+                        className="text-[10px] text-blue-600 hover:underline flex items-center gap-0.5 font-bold cursor-pointer"
                       >
                         <Calculator className="h-3 w-3" />
-                        Somar
+                        Calcular 20%
                       </button>
                     </div>
                     <input
@@ -1816,9 +1436,9 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                       step="0.01"
                       value={formData.totalPrice}
                       onChange={(e) =>
-                        setFormData({ ...formData, totalPrice: parseFloat(e.target.value) || 0 })
+                        syncOrderChanges({ ...formData, totalPrice: parseFloat(e.target.value) || 0 })
                       }
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
+                      className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold"
                     />
                   </div>
 
@@ -1827,8 +1447,8 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                     <input
                       type="text"
                       value={formData.paymentNumber}
-                      onChange={(e) => setFormData({ ...formData, paymentNumber: e.target.value })}
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
+                      onChange={(e) => syncOrderChanges({ ...formData, paymentNumber: e.target.value })}
+                      className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold"
                       placeholder="37325851"
                     />
                   </div>
@@ -1838,8 +1458,8 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                     <input
                       type="text"
                       value={formData.paymentMethod}
-                      onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
+                      onChange={(e) => syncOrderChanges({ ...formData, paymentMethod: e.target.value })}
+                      className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold"
                       placeholder="pix"
                     />
                   </div>
@@ -1849,8 +1469,8 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                     <input
                       type="text"
                       value={formData.status}
-                      onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold text-[#1E4CD6]"
+                      onChange={(e) => syncOrderChanges({ ...formData, status: e.target.value })}
+                      className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold text-[#1E4CD6]"
                       placeholder="Aprovado"
                     />
                   </div>
@@ -1860,29 +1480,29 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
                     <input
                       type="text"
                       value={formData.orderDate}
-                      onChange={(e) => setFormData({ ...formData, orderDate: e.target.value })}
-                      className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 font-bold"
+                      onChange={(e) => syncOrderChanges({ ...formData, orderDate: e.target.value })}
+                      className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-bold"
                       placeholder="08/04/2026 10:37"
                     />
                   </div>
-                </>
+                </div>
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-blue-200">
+            <div className="flex items-center justify-between pt-2 border-t border-slate-200">
               <button
                 type="button"
                 onClick={handleResetToDefault}
-                className="inline-flex items-center gap-1 text-xs text-gray-600 hover:text-red-600 transition-colors"
+                className="inline-flex items-center gap-1 text-xs text-gray-600 hover:text-red-600 transition-colors cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>Restaurar dados originais</span>
+                <span>Restaurar padrão</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleSaveOrder}
-                className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-black text-white shadow-md transition-all active:scale-95"
+                className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-black text-white shadow-md transition-all active:scale-95 cursor-pointer"
               >
                 Salvar Alterações
               </button>
@@ -1914,6 +1534,7 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
         {/* Section 3 & 4: Sector, Price & Attendee Box for each ticket */}
         {ticketItems.map((item, idx) => {
           const isInfoOpen = moreInfoMap[idx] ?? showMoreInfo;
+          const hasCategory = Boolean(item.attendeeCategory && item.attendeeCategory.trim() !== '');
           return (
             <React.Fragment key={idx}>
               <div className="mt-3.5 flex items-start justify-between text-[14.5px] text-gray-900 leading-snug font-normal">
@@ -1948,9 +1569,11 @@ export const QuentroEmailView: React.FC<QuentroEmailViewProps> = ({
 
                 {isInfoOpen && (
                   <div className="mt-3 space-y-2.5">
-                    <p className="text-[13.5px] font-semibold text-gray-950 leading-snug">
-                      {item.attendeeCategory}
-                    </p>
+                    {hasCategory && (
+                      <p className="text-[13.5px] font-semibold text-gray-950 leading-snug">
+                        {item.attendeeCategory}
+                      </p>
+                    )}
 
                     <p className="text-[13.5px] text-gray-900 font-normal">
                       CPF: {item.attendeeCpf}

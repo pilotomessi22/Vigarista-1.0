@@ -135,10 +135,10 @@ const PRODUCTS_CATALOG: ProductItem[] = [
     isHotDeal: true,
     isBestSeller: true,
     tag: '👑 MAIS VENDIDO',
-    description: 'Acesso total por 30 dias com 4 slots BTS, Quentro Live QR e Camuflagem Safari.',
+    description: 'Acesso total por 30 dias com 4 ingressos Ticketmaster, Quentro Live QR e Camuflagem Safari.',
     features: [
       '30 dias de acesso ininterrupto',
-      '4 Slots oficiais (BTS Pista, VIP, Meia)',
+      '4 Slots oficiais Ticketmaster (Pista, VIP, Meia, Inteira)',
       'Quentro Live QR animado 15s',
       'Camuflagem 100% indetectável Safari',
       'Entrega imediata no Pix',

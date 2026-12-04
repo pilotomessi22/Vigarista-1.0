@@ -4,7 +4,7 @@
  * preservando credenciais de licença, sessão autenticada e vínculos de dispositivo.
  */
 
-export const CLIENT_CACHE_EPOCH = '2026-12-01-sectors-v2';
+export const CLIENT_CACHE_EPOCH = '2026-12-03-sandy-ticketmaster-v3';
 export const CLIENT_CACHE_EPOCH_KEY = 'vigarista_client_cache_epoch';
 export const REMOTE_CACHE_EPOCH_KEY = 'vigarista_remote_cache_epoch';
 
